@@ -127,6 +127,8 @@ internal interface DisplaySettingsStore {
 
     suspend fun setMusicShowArt(value: Boolean)
 
+    suspend fun setMusicAutoHideWhenIdle(value: Boolean)
+
     suspend fun setMapBackend(value: MapBackend)
 
     suspend fun setGoogleMapsApiKey(value: String)
@@ -213,6 +215,7 @@ internal class DisplayPreferences(
                     musicSpectrum = prefs[MUSIC_SPECTRUM_KEY] ?: d.musicSpectrum,
                     musicShowAlbum = prefs[MUSIC_SHOW_ALBUM_KEY] ?: d.musicShowAlbum,
                     musicShowArt = prefs[MUSIC_SHOW_ART_KEY] ?: d.musicShowArt,
+                    musicAutoHideWhenIdle = prefs[MUSIC_AUTO_HIDE_WHEN_IDLE_KEY] ?: d.musicAutoHideWhenIdle,
                     mapBackend = prefs[MAP_BACKEND_KEY].toEnumOr(d.mapBackend),
                     googleMapsApiKey = prefs[GOOGLE_MAPS_API_KEY_KEY] ?: d.googleMapsApiKey,
                     googleMapsMapId = prefs[GOOGLE_MAPS_MAP_ID_KEY] ?: d.googleMapsMapId,
@@ -398,6 +401,10 @@ internal class DisplayPreferences(
         context.displayDataStore.editOrLog(TAG) { it[MUSIC_SHOW_ART_KEY] = value }
     }
 
+    override suspend fun setMusicAutoHideWhenIdle(value: Boolean) {
+        context.displayDataStore.editOrLog(TAG) { it[MUSIC_AUTO_HIDE_WHEN_IDLE_KEY] = value }
+    }
+
     override suspend fun setMapBackend(value: MapBackend) {
         context.displayDataStore.editOrLog(TAG) { it[MAP_BACKEND_KEY] = value.name }
     }
@@ -487,6 +494,7 @@ internal class DisplayPreferences(
         val MUSIC_SPECTRUM_KEY = booleanPreferencesKey("music_spectrum")
         val MUSIC_SHOW_ALBUM_KEY = booleanPreferencesKey("music_show_album")
         val MUSIC_SHOW_ART_KEY = booleanPreferencesKey("music_show_art")
+        val MUSIC_AUTO_HIDE_WHEN_IDLE_KEY = booleanPreferencesKey("music_auto_hide_when_idle")
         val MAP_BACKEND_KEY = stringPreferencesKey("map_backend")
         val GOOGLE_MAPS_API_KEY_KEY = stringPreferencesKey("google_maps_api_key")
         val GOOGLE_MAPS_MAP_ID_KEY = stringPreferencesKey("google_maps_map_id")
@@ -550,6 +558,7 @@ internal class DisplayPreferences(
                 MUSIC_SPECTRUM_KEY,
                 MUSIC_SHOW_ALBUM_KEY,
                 MUSIC_SHOW_ART_KEY,
+                MUSIC_AUTO_HIDE_WHEN_IDLE_KEY,
                 MAP_BACKEND_KEY,
                 GOOGLE_MAPS_API_KEY_KEY,
                 GOOGLE_MAPS_MAP_ID_KEY,

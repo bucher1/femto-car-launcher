@@ -248,6 +248,30 @@ class LastPlayedTest {
             assertEquals(MusicCardState.NoActiveSession, flowOf(noSession()).withLastPlayed(keeper).first())
         }
 
+    @Test
+    fun `disabling last played clears stored track and returns empty card when idle`() =
+        runTest {
+            store.save(fakeLastPlayedTrack())
+
+            val state =
+                flowOf(noSession())
+                    .withLastPlayed(keeper, allowLastPlayed = flowOf(false))
+                    .first()
+
+            assertEquals(MusicCardState.NoActiveSession, state)
+            assertNull(store.track.first())
+        }
+
+    @Test
+    fun `disabling last played does not record a newly playing track`() =
+        runTest {
+            flowOf(reading(PlaybackState.STATE_PLAYING), noSession())
+                .withLastPlayed(keeper, allowLastPlayed = flowOf(false))
+                .first { it is MusicCardState.NoActiveSession }
+
+            assertNull(store.track.first())
+        }
+
     private companion object {
         const val HEADLESS_PACKAGE = "com.example.headless"
 

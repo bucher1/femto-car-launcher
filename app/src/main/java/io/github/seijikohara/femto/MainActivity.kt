@@ -237,6 +237,7 @@ class MainActivity :
                             calendarDateOnly = settings.calendarDateOnly,
                             musicShowAlbum = settings.musicShowAlbum,
                             musicShowArt = settings.musicShowArt,
+                            musicAutoHideWhenIdle = settings.musicAutoHideWhenIdle,
                             glass = settings.toGlassConfig(),
                             fullscreen = fullscreen,
                         ),

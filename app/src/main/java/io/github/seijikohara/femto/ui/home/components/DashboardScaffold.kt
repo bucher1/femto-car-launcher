@@ -95,9 +95,18 @@ internal fun DashboardScaffold(
     // (HomeViewModel.receivedPlace); it opens the panel on that place.
     receivedPlace: ReceivedPlace? = null,
 ) = BoxWithConstraints(modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
+    // When auto-hide is enabled, hide the music card unless audio is actively
+    // playing (paused, stopped, or last played all stay hidden for privacy).
+    val musicPlaying = (uiState.musicState as? MusicCardState.Playing)?.nowPlaying?.isPlaying == true
+    val effectivePanels =
+        if (settings.musicAutoHideWhenIdle && !musicPlaying) {
+            settings.panels.copy(music = false)
+        } else {
+            settings.panels
+        }
     // Rebuilt from the constraints on every pass, so it never outlives the viewport
     // or the settings it was built from.
-    val layout = dashboardLayout(DpSize(maxWidth, maxHeight), settings)
+    val layout = dashboardLayout(DpSize(maxWidth, maxHeight), settings.copy(panels = effectivePanels))
 
     // Shared Haze state: the map registers as the blur source, every glass overlay
     // (chrome, the floating cards, and the dock) samples it. Each overlay redraws the
@@ -132,7 +141,10 @@ internal fun DashboardScaffold(
     // over the map. The trip panel needs no gate: its ViewModel always has
     // state. The snapshot render-caches that keep exit animations fed stay in
     // DashboardOverlays.
-    val hasNowPlaying = (uiState.musicState as? MusicCardState.Playing)?.nowPlaying != null
+    val hasNowPlaying =
+        (uiState.musicState as? MusicCardState.Playing)?.nowPlaying?.let {
+            !settings.musicAutoHideWhenIdle || it.isPlaying
+        } == true
     LaunchedEffect(hasNowPlaying) {
         if (!hasNowPlaying) panelsState.close(DashboardPanel.NOW_PLAYING)
     }
@@ -268,7 +280,7 @@ internal fun DashboardScaffold(
         showClockSeconds = settings.showClockSeconds,
         speedUnit = settings.speedUnit,
         temperatureUnit = settings.temperatureUnit,
-        panels = settings.panels,
+        panels = effectivePanels,
         glassConfig = settings.glass,
         layout = layout,
         bottomCardExtent = bottomCardExtent,

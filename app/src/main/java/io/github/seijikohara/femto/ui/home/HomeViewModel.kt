@@ -525,17 +525,21 @@ internal val HomeViewModelFactory: ViewModelProvider.Factory =
                     userAgent = femtoUserAgent,
                 )
             val weather = WeatherRepository(weatherApi, locationFlow, clockFlow)
+            val displayPreferences = DisplayPreferences(application)
             // One keeper for the card's memory and the resume chain, so an app the
             // chain finds gone is forgotten in the store the card reads.
             val lastPlayed = LastPlayedKeeper.of(application)
-            val music = MusicSessionRepository(application, lastPlayed)
+            val allowLastPlayed =
+                displayPreferences.settings
+                    .map { !it.musicAutoHideWhenIdle }
+                    .distinctUntilChanged()
+            val music = MusicSessionRepository(application, lastPlayed, allowLastPlayed = allowLastPlayed)
             val resumer = MediaResumer(port = PlatformResumePort(application), forget = lastPlayed::forget)
             val audioSpectrum = AudioSpectrumRepository(application)
             val calendarPreferences = CalendarPreferences(application)
             val calendar = CalendarRepository(application, clockFlow, calendarPreferences.hiddenCalendarIds)
             val systemStatus = SystemStatusRepository(application, locationFlow)
             val apps = AppsRepository(application)
-            val displayPreferences = DisplayPreferences(application)
             val updatePreferences = UpdatePreferences(application)
             val routingEnabled = application.resources.getBoolean(R.bool.routing_enabled)
             // Started here, beside the rerouter's wiring, once per process: the

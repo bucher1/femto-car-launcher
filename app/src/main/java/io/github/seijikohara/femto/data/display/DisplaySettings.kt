@@ -270,6 +270,9 @@ internal data class DisplaySettings(
     // Whether the music card and the full-screen player show the album artwork.
     // Defaults true; hiding it yields a metadata-only, minimal player.
     val musicShowArt: Boolean,
+    // Whether the music card (and expanded player) auto-hide unless audio is
+    // actively playing, and ignore/clear last played tracks for passenger privacy.
+    val musicAutoHideWhenIdle: Boolean,
     // Map backend: OSM (MapLibre + OpenFreeMap, free) or GOOGLEMAPS (requires a
     // user-supplied API key).
     val mapBackend: MapBackend,
@@ -350,6 +353,7 @@ internal data class DisplaySettings(
                 musicSpectrum = false,
                 musicShowAlbum = true,
                 musicShowArt = true,
+                musicAutoHideWhenIdle = true,
                 mapBackend = MapBackend.OSM,
                 googleMapsApiKey = "",
                 googleMapsMapId = "",

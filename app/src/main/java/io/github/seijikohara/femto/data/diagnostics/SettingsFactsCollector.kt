@@ -98,6 +98,7 @@ internal fun displaySettingsFacts(display: DisplaySettings): List<DiagnosticFact
         entry("Calendar date only", "${display.calendarDateOnly}"),
         entry("Music spectrum", "${display.musicSpectrum}"),
         entry("Music album / art", "${display.musicShowAlbum} / ${display.musicShowArt}"),
+        entry("Music auto-hide when idle", "${display.musicAutoHideWhenIdle}"),
         entry("Google Maps rendering", display.googleMapsRendering.name),
         entry("Google Maps type", display.googleMapsMapType.name),
         entry("Google Maps traffic", "${display.googleMapsTraffic}"),

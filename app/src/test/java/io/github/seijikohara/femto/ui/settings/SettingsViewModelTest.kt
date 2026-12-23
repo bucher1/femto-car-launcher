@@ -404,6 +404,7 @@ class SettingsViewModelTest {
                     musicSpectrum = default.musicSpectrum,
                     musicShowAlbum = default.musicShowAlbum,
                     musicShowArt = default.musicShowArt,
+                    musicAutoHideWhenIdle = default.musicAutoHideWhenIdle,
                 ),
                 store.settings.first(),
             )

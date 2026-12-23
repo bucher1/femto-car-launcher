@@ -153,6 +153,7 @@ class SettingRangesDocsTest {
             "Music spectrum" to display.musicSpectrum.onOff,
             "Album name" to display.musicShowAlbum.onOff,
             "Cover art" to display.musicShowArt.onOff,
+            "Auto-hide when idle" to display.musicAutoHideWhenIdle.onOff,
         )
     }
 

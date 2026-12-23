@@ -100,6 +100,7 @@ internal enum class SettingsSectionId(
             DisplayPreferences.MUSIC_SPECTRUM_KEY,
             DisplayPreferences.MUSIC_SHOW_ALBUM_KEY,
             DisplayPreferences.MUSIC_SHOW_ART_KEY,
+            DisplayPreferences.MUSIC_AUTO_HIDE_WHEN_IDLE_KEY,
         ),
     ),
 

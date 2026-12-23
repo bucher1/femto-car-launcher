@@ -310,6 +310,10 @@ internal sealed interface SettingsAction {
         val value: Boolean,
     ) : SettingsAction
 
+    data class SetMusicAutoHideWhenIdle(
+        val value: Boolean,
+    ) : SettingsAction
+
     data class SetLocationQuality(
         val value: LocationQualitySetting,
     ) : SettingsAction

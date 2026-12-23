@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
@@ -143,6 +144,9 @@ internal class LastPlayedKeeper(
     /** Forget the remembered track if the app [packageName] played it. */
     suspend fun forget(packageName: String) = store.forget(packageName)
 
+    /** Forget the remembered track regardless of app (used when auto-hide privacy mode is enabled). */
+    suspend fun clear() = store.clear()
+
     private suspend fun stillLaunchable(track: LastPlayedTrack): Boolean =
         apps.isLaunchable(track.packageName).also { launchable -> if (!launchable) store.forget(track.packageName) }
 
@@ -159,28 +163,54 @@ internal class LastPlayedKeeper(
 
 /**
  * Turn the session watch into the card's state with the last played track: [keeper] remembers what plays (see
- * [recordingLastPlayed]) and offers the remembered track while no session is live (see [musicCardStateOf]). The
- * combine waits for the store's first read before the first state, so a session that is live at the start never shows
- * the remembered track first.
+ * [recordingLastPlayed]) and offers the remembered track while no session is live (see [musicCardStateOf]). When
+ * [allowLastPlayed] emits false, previously stored tracks are cleared, new tracks are not recorded, and the card never
+ * shows [MusicCardState.LastPlayed]. The combine waits for the store's first read before the first state, so a session
+ * that is live at the start never shows the remembered track first.
  */
-internal fun Flow<SessionsReading>.withLastPlayed(keeper: LastPlayedKeeper): Flow<MusicCardState> =
-    recordingLastPlayed(keeper).combine(keeper.offer) { reading, offer -> musicCardStateOf(reading, offer) }
+internal fun Flow<SessionsReading>.withLastPlayed(
+    keeper: LastPlayedKeeper,
+    allowLastPlayed: Flow<Boolean> = flowOf(true),
+): Flow<MusicCardState> =
+    recordingLastPlayed(keeper, allowLastPlayed)
+        .combine(keeper.offer) { reading, offer -> reading to offer }
+        .combine(allowLastPlayed.distinctUntilChanged()) { (reading, offer), allowed ->
+            musicCardStateOf(reading, offer.takeIf { allowed })
+        }
 
 /**
- * Pass every reading through and hand [keeper] each change of access or of the track playing. A position tick
- * repeats both, so it reaches the keeper as nothing and writes nothing. The reading goes downstream first, so the card
- * never waits on the store's write.
+ * Pass every reading through and hand [keeper] each change of access or of the track playing while [allowLastPlayed]
+ * is true. When [allowLastPlayed] is false, any remembered track is cleared and nothing new is recorded. A position
+ * tick repeats both, so it reaches the keeper as nothing and writes nothing. The reading goes downstream first, so
+ * the card never waits on the store's write.
  */
-internal fun Flow<SessionsReading>.recordingLastPlayed(keeper: LastPlayedKeeper): Flow<SessionsReading> =
-    flow {
-        var heard: Pair<Boolean, LastPlayedTrack?>? = null
-        collect { reading ->
-            emit(reading)
-            (reading.hasPermission to reading.playing)
-                .takeIf { it != heard }
-                ?.let { change ->
-                    heard = change
-                    keeper.record(reading)
+internal fun Flow<SessionsReading>.recordingLastPlayed(
+    keeper: LastPlayedKeeper,
+    allowLastPlayed: Flow<Boolean> = flowOf(true),
+): Flow<SessionsReading> =
+    combine(allowLastPlayed.distinctUntilChanged()) { reading, allowed -> reading to allowed }
+        .let { upstream ->
+            flow {
+                var heard: Pair<Boolean, LastPlayedTrack?>? = null
+                var clearedWhileDisabled = false
+                upstream.collect { (reading, allowed) ->
+                    if (!allowed) {
+                        heard = null
+                        if (!clearedWhileDisabled) {
+                            clearedWhileDisabled = true
+                            keeper.clear()
+                        }
+                        emit(reading)
+                    } else {
+                        clearedWhileDisabled = false
+                        emit(reading)
+                        (reading.hasPermission to reading.playing)
+                            .takeIf { it != heard }
+                            ?.let { change ->
+                                heard = change
+                                keeper.record(reading)
+                            }
+                    }
                 }
+            }
         }
-    }

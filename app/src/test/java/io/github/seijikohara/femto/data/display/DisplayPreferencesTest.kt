@@ -302,6 +302,7 @@ class DisplayPreferencesTest {
                     musicSpectrum = DisplaySettings.Default.musicSpectrum,
                     musicShowAlbum = DisplaySettings.Default.musicShowAlbum,
                     musicShowArt = DisplaySettings.Default.musicShowArt,
+                    musicAutoHideWhenIdle = DisplaySettings.Default.musicAutoHideWhenIdle,
                 )
             assertEquals(expected, store.settings.first())
         }

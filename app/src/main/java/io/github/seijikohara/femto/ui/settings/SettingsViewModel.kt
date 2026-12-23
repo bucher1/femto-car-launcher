@@ -491,6 +491,10 @@ internal class SettingsViewModel(
                     displayPreferences.setMusicShowArt(action.value)
                 }
 
+                is SettingsAction.SetMusicAutoHideWhenIdle -> {
+                    displayPreferences.setMusicAutoHideWhenIdle(action.value)
+                }
+
                 is SettingsAction.SetLocationQuality -> {
                     locationPreferences.setQuality(action.value)
                 }

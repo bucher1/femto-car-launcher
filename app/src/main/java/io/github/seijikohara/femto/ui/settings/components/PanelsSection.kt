@@ -105,6 +105,15 @@ internal fun PanelsSection(
                 shapes = shapes,
             )
         }
+        animatedItem(visible = uiState.display.showMusic) { shapes ->
+            SwitchRow(
+                title = stringResource(R.string.settings_group_panel_music_auto_hide),
+                checked = uiState.display.musicAutoHideWhenIdle,
+                onCheckedChange = { onAction(SettingsAction.SetMusicAutoHideWhenIdle(it)) },
+                shapes = shapes,
+                summary = stringResource(R.string.settings_panel_music_auto_hide_desc),
+            )
+        }
         item { shapes ->
             SwitchRow(
                 title = stringResource(R.string.settings_group_panel_music_spectrum),

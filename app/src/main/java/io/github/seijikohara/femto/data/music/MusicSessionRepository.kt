@@ -54,6 +54,9 @@ internal class MusicSessionRepository(
     // Emits when a package is added, updated or removed, which may change an
     // app's name or icon. The session tests pass their own signal.
     private val packageChanges: Flow<Unit> = checkNotNull(context.getSystemService<LauncherApps>()).packageChanges(),
+    // Controls whether the last played track is recorded and offered when idle.
+    // Disabled when musicAutoHideWhenIdle is enabled so idle tracks stay private.
+    private val allowLastPlayed: Flow<Boolean> = flowOf(true),
 ) {
     private val sessionManager: MediaSessionManager = checkNotNull(context.getSystemService())
     private val audioManager: AudioManager = checkNotNull(context.getSystemService())
@@ -238,7 +241,7 @@ internal class MusicSessionRepository(
             // the frame thread. The session logic stays on Main (where
             // MediaController callbacks arrive); the icon resolves on Default,
             // cached per package so it runs at most once per source.
-            .withLastPlayed(lastPlayed)
+            .withLastPlayed(lastPlayed, allowLastPlayed)
             // What the card finally shows, before the icon joins it.
             .onEach { state -> tracing { trace.recordCard(state.shown()) } }
             .map { it.withSourceIcon() }

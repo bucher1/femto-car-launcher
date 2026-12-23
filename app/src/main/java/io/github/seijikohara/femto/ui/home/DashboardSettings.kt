@@ -37,6 +37,8 @@ internal data class DashboardSettings(
     val calendarDateOnly: Boolean = false,
     val musicShowAlbum: Boolean = true,
     val musicShowArt: Boolean = true,
+    // Auto-hide the music card and expanded player when audio is not actively playing.
+    val musicAutoHideWhenIdle: Boolean = false,
     // The fullscreen choice, for the windows that open over the dashboard: the update prompt and the app drawer's
     // search view.
     val fullscreen: Boolean = false,

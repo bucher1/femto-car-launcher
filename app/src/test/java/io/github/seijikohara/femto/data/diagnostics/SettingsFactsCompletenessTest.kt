@@ -100,6 +100,7 @@ private val propertyToFactLabel: Map<String, String> =
         "musicSpectrum" to "Music spectrum",
         "musicShowAlbum" to "Music album / art",
         "musicShowArt" to "Music album / art",
+        "musicAutoHideWhenIdle" to "Music auto-hide when idle",
         "googleMapsRendering" to "Google Maps rendering",
         "googleMapsMapType" to "Google Maps type",
         "googleMapsTraffic" to "Google Maps traffic",

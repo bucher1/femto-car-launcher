@@ -134,6 +134,9 @@ internal class FakeDisplaySettingsStore(
 
     override suspend fun setMusicShowArt(value: Boolean) = state.update { it.copy(musicShowArt = value) }
 
+    override suspend fun setMusicAutoHideWhenIdle(value: Boolean) =
+        state.update { it.copy(musicAutoHideWhenIdle = value) }
+
     override suspend fun setMapBackend(value: MapBackend) = state.update { it.copy(mapBackend = value) }
 
     override suspend fun setGoogleMapsApiKey(value: String) = state.update { it.copy(googleMapsApiKey = value) }
@@ -330,6 +333,10 @@ internal class FakeDisplaySettingsStore(
 
             DisplayPreferences.MUSIC_SHOW_ART_KEY -> {
                 copy(musicShowArt = default.musicShowArt)
+            }
+
+            DisplayPreferences.MUSIC_AUTO_HIDE_WHEN_IDLE_KEY -> {
+                copy(musicAutoHideWhenIdle = default.musicAutoHideWhenIdle)
             }
 
             DisplayPreferences.MAP_BACKEND_KEY -> {

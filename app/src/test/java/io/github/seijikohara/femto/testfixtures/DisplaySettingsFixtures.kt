@@ -75,6 +75,7 @@ internal suspend fun DisplaySettingsStore.mutateAllAwayFromDefault(): DisplaySet
     setMusicSpectrum(true)
     setMusicShowAlbum(false)
     setMusicShowArt(false)
+    setMusicAutoHideWhenIdle(false)
     setMapBackend(MapBackend.GOOGLEMAPS)
     setGoogleMapsApiKey("mutated-key")
     setGoogleMapsMapId("mutated-id")
