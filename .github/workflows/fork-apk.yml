@@ -19,7 +19,7 @@ jobs:
       - name: Set up JDK and Gradle
         uses: ./.github/actions/setup-build
         with:
-          cache: read
+          cache: write
 
       - name: Build stableDebug and nightlyDebug APKs
         run: ./gradlew assembleStableDebug assembleNightlyDebug --stacktrace
