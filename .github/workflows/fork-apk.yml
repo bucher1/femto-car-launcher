@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-debug-apk:
-    name: Build debug APK
+    name: Build and publish debug APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -24,9 +24,19 @@ jobs:
       - name: Build stableDebug APK
         run: ./gradlew assembleStableDebug --stacktrace
 
-      - name: Upload stableDebug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: femto-car-launcher-stable-debug
-          path: app/build/outputs/apk/stable/debug/app-stable-debug.apk
-          if-no-files-found: error
+      - name: Rename APK for release
+        run: cp app/build/outputs/apk/stable/debug/app-stable-debug.apk femto-car-launcher-custom.apk
+
+      - name: Publish direct APK to custom-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view custom-latest >/dev/null 2>&1; then
+            gh release upload custom-latest femto-car-launcher-custom.apk --clobber
+          else
+            gh release create custom-latest femto-car-launcher-custom.apk \
+              --target "$GITHUB_REF_NAME" \
+              --title "Custom Build (latest)" \
+              --notes "Latest custom APK built from $GITHUB_REF_NAME." \
+              --latest
+          fi
