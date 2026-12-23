@@ -1,0 +1,39 @@
+name: Fork APK
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up JDK and Gradle
+        uses: ./.github/actions/setup-build
+        with:
+          cache: read
+
+      - name: Build stableDebug and nightlyDebug APKs
+        run: ./gradlew assembleStableDebug assembleNightlyDebug --stacktrace
+
+      - name: Upload stableDebug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: femto-car-launcher-stable-debug
+          path: app/build/outputs/apk/stable/debug/app-stable-debug.apk
+          if-no-files-found: error
+
+      - name: Upload nightlyDebug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: femto-car-launcher-nightly-debug
+          path: app/build/outputs/apk/nightly/debug/app-nightly-debug.apk
+          if-no-files-found: error
