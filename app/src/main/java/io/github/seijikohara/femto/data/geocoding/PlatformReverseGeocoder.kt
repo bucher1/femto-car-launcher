@@ -62,13 +62,6 @@ internal class PlatformReverseGeocoder(
     }
 }
 
-/**
- * Reduce a platform [Address] to the dashboard's [ShortAddress], or null when it
- * carries no usable place name. [ShortAddress.line] uses the locale-formatted
- * first address line the platform produces; [ShortAddress.locality] falls
- * through the city-level fields so the weather card still names a place when the
- * primary locality is absent.
- */
 // Open Location Code (Google Plus Code), e.g. "7J75+29X" or "849VCWC8+R9".
 // Android's platform Geocoder prepends these to getAddressLine(0) when no street
 // number exists (common across Bahrain and other regions).
@@ -94,6 +87,13 @@ internal fun stripPlusCodes(addressLine: String): String {
     return cleaned.joinToString(", ")
 }
 
+/**
+ * Reduce a platform [Address] to the dashboard's [ShortAddress], or null when it
+ * carries no usable place name. [ShortAddress.line] uses the locale-formatted
+ * first address line the platform produces; [ShortAddress.locality] falls
+ * through the city-level fields so the weather card still names a place when the
+ * primary locality is absent.
+ */
 internal fun Address.toShortAddressOrNull(): ShortAddress? {
     val place =
         listOfNotNull(locality, subLocality, subAdminArea, adminArea)

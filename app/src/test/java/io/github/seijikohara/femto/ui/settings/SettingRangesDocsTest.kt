@@ -180,7 +180,7 @@ class SettingRangesDocsTest {
                     "${MAX_LOCATION_INTERVAL_STEPS * LOCATION_INTERVAL_STEP_MS} ms, " +
                     "in steps of $LOCATION_INTERVAL_STEP_MS ms",
                 "Minimum distance" to "$MIN_LOCATION_MIN_DISTANCE to $MAX_LOCATION_MIN_DISTANCE m",
-                "Auto-hide delay" to "$MIN_MUSIC_AUTO_HIDE_DELAY_SECONDS to $MAX_MUSIC_AUTO_HIDE_DELAY_SECONDS s",
+                "Auto-hide delay" to "$MIN_MUSIC_AUTO_HIDE_DELAY to $MAX_MUSIC_AUTO_HIDE_DELAY s",
             )
         }
 
