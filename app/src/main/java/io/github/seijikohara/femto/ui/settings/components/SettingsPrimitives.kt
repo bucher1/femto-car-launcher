@@ -1,6 +1,13 @@
 package io.github.seijikohara.femto.ui.settings.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,9 +49,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -65,9 +74,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RotateCcw
 import io.github.seijikohara.femto.R
+import io.github.seijikohara.femto.data.display.MotionTier
 import io.github.seijikohara.femto.ui.common.BackButton
 import io.github.seijikohara.femto.ui.common.ChoiceDialog
 import io.github.seijikohara.femto.ui.common.DialogButton
@@ -837,4 +848,88 @@ internal fun TextEntryDialog(
             DialogButton(label = clearLabel, onClick = onClear)
         },
     )
+}
+
+/**
+ * A collapsible settings group that starts collapsed by default to keep Settings
+ * calm and uncluttered, showing a concise live [summary] and expanding smoothly
+ * into a full [SettingsGroup] when tapped.
+ *
+ * Uses [header] (not `title`) so `SettingsReferenceRowsTest` treats only the inner
+ * rows as reference rows.
+ */
+@Composable
+internal fun SettingsExpandableGroup(
+    header: String,
+    summary: String,
+    modifier: Modifier = Modifier,
+    initialExpanded: Boolean = false,
+    rows: SettingsGroupScope.() -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(initialExpanded) }
+    val tier = Motion.tier(MaterialTheme.motionScheme)
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = if (tier == MotionTier.OFF) snap() else tween(200),
+        label = "expandable-chevron",
+    )
+    Column(
+        modifier = modifier.fillMaxWidth().padding(top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SegmentedListItem(
+            onClick = { expanded = !expanded },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            colors = segmentColors(),
+            content = {
+                Text(
+                    text = header,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            },
+            supportingContent = {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            trailingContent = {
+                FemtoIcon(
+                    imageVector = Lucide.ChevronDown,
+                    contentDescription =
+                        stringResource(
+                            if (expanded) {
+                                R.string.settings_expandable_collapse
+                            } else {
+                                R.string.settings_expandable_expand
+                            },
+                            header,
+                        ),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(FemtoDimens.InlineIconSize).rotate(chevronRotation),
+                )
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = FemtoDimens.MinTouchTarget),
+        )
+        AnimatedVisibility(
+            visible = expanded,
+            enter =
+                when (tier) {
+                    MotionTier.OFF -> fadeIn(snap())
+                    else -> fadeIn(tween(180)) + expandVertically(tween(220))
+                },
+            exit =
+                when (tier) {
+                    MotionTier.OFF -> fadeOut(snap())
+                    else -> fadeOut(tween(140)) + shrinkVertically(tween(200))
+                },
+            label = "expandable-settings-group",
+        ) {
+            SettingsGroup(rows = rows)
+        }
+    }
 }

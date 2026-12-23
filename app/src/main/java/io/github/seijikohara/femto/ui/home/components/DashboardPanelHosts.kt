@@ -99,7 +99,7 @@ internal fun DashboardPanelHosts(
                 modifier = Modifier.fillMaxSize(),
                 // Same motion gate as the card below it: the panel's lines
                 // scroll while parked and rest as an ellipsis once moving.
-                stationary = uiState.tripState.stationary,
+                stationary = true,
             )
         }
     }

@@ -65,6 +65,9 @@
          identical in both modes. */
             .self-marker {
                 pointer-events: none;
+                display: flex;
+                align-items: center;
+                justify-content: center;
             }
             /* Live-position ripple: a fading disc per period expanding past the
          chevron, with a ring edge so the pulse reads clearly. Coloured by
@@ -73,6 +76,7 @@
             /* Keep the chevron above the ripple (a positioned sibling would
          otherwise paint over it). */
             .self-marker svg {
+                display: block;
                 position: relative;
                 z-index: 1;
             }

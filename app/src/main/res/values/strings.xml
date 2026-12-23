@@ -540,6 +540,7 @@
     <string name="settings_clock_12">12-hour</string>
     <string name="settings_clock_24">24-hour</string>
     <string name="settings_group_clock_seconds">Show seconds</string>
+    <string name="settings_group_clock_date" translatable="false">Show date with clock</string>
     <string name="settings_group_fullscreen">Fullscreen</string>
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_group_assistant">Assistant</string>
@@ -947,4 +948,25 @@
     <!-- %1$s = the installed version name -->
     <string name="notification_update_title">Updated to %1$s</string>
     <string name="notification_update_text">Tap to open.</string>
+
+    <!-- Fork additions (untranslated) -->
+    <string name="settings_music_auto_hide_delay" translatable="false">Auto-hide delay</string>
+    <string name="settings_music_auto_hide_delay_desc" translatable="false">Wait this long after playback pauses or stops before hiding the music card.</string>
+    <string name="settings_music_auto_hide_delay_immediate" translatable="false">Immediate</string>
+    <string name="settings_music_auto_hide_delay_value" translatable="false">%1$d s</string>
+    <string name="settings_map_cache_header" translatable="false">Offline map</string>
+    <string name="settings_map_cache_auto_updating" translatable="false">Updating cached map in background…</string>
+    <string name="settings_map_cache_auto_updated" translatable="false">Cached · auto-updates when online</string>
+    <string name="settings_map_camera_advanced" translatable="false">Camera &amp; advanced</string>
+    <string name="settings_location_trips_header" translatable="false">Trips &amp; tracking</string>
+    <string name="settings_location_gps_advanced" translatable="false">GPS tuning &amp; history</string>
+    <string name="settings_panels_music_header" translatable="false">Music</string>
+    <string name="settings_panels_cards_header" translatable="false">Dashboard cards</string>
+    <string name="settings_panels_video_header" translatable="false">Video</string>
+    <string name="settings_expandable_glass_summary" translatable="false">Blur %1$d dp · Opacity %2$d%%</string>
+    <string name="settings_expandable_fonts_summary" translatable="false">%1$s · %2$d sp</string>
+    <string name="settings_expandable_camera_summary" translatable="false">Tilt %1$d° · Zoom %2$d</string>
+    <string name="settings_expandable_location_summary" translatable="false">%1$s · %2$d ms</string>
+    <string name="settings_expandable_expand" translatable="false">Expand %1$s</string>
+    <string name="settings_expandable_collapse" translatable="false">Collapse %1$s</string>
 </resources>

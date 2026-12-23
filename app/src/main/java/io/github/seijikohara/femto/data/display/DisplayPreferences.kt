@@ -49,6 +49,8 @@ internal interface DisplaySettingsStore {
 
     suspend fun setShowClockSeconds(value: Boolean)
 
+    suspend fun setClockShowDate(value: Boolean)
+
     suspend fun setFullscreen(value: FullscreenSetting)
 
     suspend fun setDockPosition(value: DockPosition)
@@ -129,6 +131,8 @@ internal interface DisplaySettingsStore {
 
     suspend fun setMusicAutoHideWhenIdle(value: Boolean)
 
+    suspend fun setMusicAutoHideDelaySeconds(value: Int)
+
     suspend fun setMapBackend(value: MapBackend)
 
     suspend fun setGoogleMapsApiKey(value: String)
@@ -182,6 +186,7 @@ internal class DisplayPreferences(
                     temperatureUnit = prefs[TEMPERATURE_KEY].toEnumOr(d.temperatureUnit),
                     clock = prefs[CLOCK_KEY].toEnumOr(d.clock),
                     showClockSeconds = prefs[SHOW_CLOCK_SECONDS_KEY] ?: d.showClockSeconds,
+                    clockShowDate = prefs[CLOCK_SHOW_DATE_KEY] ?: d.clockShowDate,
                     fullscreen = prefs[FULLSCREEN_KEY].toEnumOr(d.fullscreen),
                     dockPosition = prefs[DOCK_POSITION_KEY].toEnumOr(d.dockPosition),
                     dockWidth = prefs[DOCK_WIDTH_KEY].toEnumOr(d.dockWidth),
@@ -216,6 +221,9 @@ internal class DisplayPreferences(
                     musicShowAlbum = prefs[MUSIC_SHOW_ALBUM_KEY] ?: d.musicShowAlbum,
                     musicShowArt = prefs[MUSIC_SHOW_ART_KEY] ?: d.musicShowArt,
                     musicAutoHideWhenIdle = prefs[MUSIC_AUTO_HIDE_WHEN_IDLE_KEY] ?: d.musicAutoHideWhenIdle,
+                    musicAutoHideDelaySeconds =
+                        (prefs[MUSIC_AUTO_HIDE_DELAY_SEC_KEY] ?: d.musicAutoHideDelaySeconds)
+                            .coerceIn(MIN_MUSIC_AUTO_HIDE_DELAY_SEC, MAX_MUSIC_AUTO_HIDE_DELAY_SEC),
                     mapBackend = prefs[MAP_BACKEND_KEY].toEnumOr(d.mapBackend),
                     googleMapsApiKey = prefs[GOOGLE_MAPS_API_KEY_KEY] ?: d.googleMapsApiKey,
                     googleMapsMapId = prefs[GOOGLE_MAPS_MAP_ID_KEY] ?: d.googleMapsMapId,
@@ -250,6 +258,10 @@ internal class DisplayPreferences(
 
     override suspend fun setShowClockSeconds(value: Boolean) {
         context.displayDataStore.editOrLog(TAG) { it[SHOW_CLOCK_SECONDS_KEY] = value }
+    }
+
+    override suspend fun setClockShowDate(value: Boolean) {
+        context.displayDataStore.editOrLog(TAG) { it[CLOCK_SHOW_DATE_KEY] = value }
     }
 
     override suspend fun setFullscreen(value: FullscreenSetting) {
@@ -405,6 +417,11 @@ internal class DisplayPreferences(
         context.displayDataStore.editOrLog(TAG) { it[MUSIC_AUTO_HIDE_WHEN_IDLE_KEY] = value }
     }
 
+    override suspend fun setMusicAutoHideDelaySeconds(value: Int) {
+        val clamped = value.coerceIn(MIN_MUSIC_AUTO_HIDE_DELAY_SEC, MAX_MUSIC_AUTO_HIDE_DELAY_SEC)
+        context.displayDataStore.editOrLog(TAG) { it[MUSIC_AUTO_HIDE_DELAY_SEC_KEY] = clamped }
+    }
+
     override suspend fun setMapBackend(value: MapBackend) {
         context.displayDataStore.editOrLog(TAG) { it[MAP_BACKEND_KEY] = value.name }
     }
@@ -461,6 +478,7 @@ internal class DisplayPreferences(
         val TEMPERATURE_KEY = stringPreferencesKey("temperature_unit")
         val CLOCK_KEY = stringPreferencesKey("clock")
         val SHOW_CLOCK_SECONDS_KEY = booleanPreferencesKey("show_clock_seconds")
+        val CLOCK_SHOW_DATE_KEY = booleanPreferencesKey("clock_show_date")
         val FULLSCREEN_KEY = stringPreferencesKey("fullscreen")
         val DOCK_POSITION_KEY = stringPreferencesKey("dock_position")
         val DOCK_WIDTH_KEY = stringPreferencesKey("dock_width")
@@ -495,6 +513,7 @@ internal class DisplayPreferences(
         val MUSIC_SHOW_ALBUM_KEY = booleanPreferencesKey("music_show_album")
         val MUSIC_SHOW_ART_KEY = booleanPreferencesKey("music_show_art")
         val MUSIC_AUTO_HIDE_WHEN_IDLE_KEY = booleanPreferencesKey("music_auto_hide_when_idle")
+        val MUSIC_AUTO_HIDE_DELAY_SEC_KEY = intPreferencesKey("music_auto_hide_delay_sec")
         val MAP_BACKEND_KEY = stringPreferencesKey("map_backend")
         val GOOGLE_MAPS_API_KEY_KEY = stringPreferencesKey("google_maps_api_key")
         val GOOGLE_MAPS_MAP_ID_KEY = stringPreferencesKey("google_maps_map_id")
@@ -525,6 +544,7 @@ internal class DisplayPreferences(
                 TEMPERATURE_KEY,
                 CLOCK_KEY,
                 SHOW_CLOCK_SECONDS_KEY,
+                CLOCK_SHOW_DATE_KEY,
                 FULLSCREEN_KEY,
                 DOCK_POSITION_KEY,
                 DOCK_WIDTH_KEY,
@@ -559,6 +579,7 @@ internal class DisplayPreferences(
                 MUSIC_SHOW_ALBUM_KEY,
                 MUSIC_SHOW_ART_KEY,
                 MUSIC_AUTO_HIDE_WHEN_IDLE_KEY,
+                MUSIC_AUTO_HIDE_DELAY_SEC_KEY,
                 MAP_BACKEND_KEY,
                 GOOGLE_MAPS_API_KEY_KEY,
                 GOOGLE_MAPS_MAP_ID_KEY,

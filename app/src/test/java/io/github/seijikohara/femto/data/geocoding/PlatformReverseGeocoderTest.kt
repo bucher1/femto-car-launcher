@@ -49,4 +49,25 @@ class PlatformReverseGeocoderTest {
     fun `returns null when no place name is present`() {
         assertNull(Address(Locale.getDefault()).toShortAddressOrNull())
     }
+
+    @Test
+    fun `strips leading Google Plus Code from address line`() {
+        val address =
+            Address(Locale.ENGLISH).apply {
+                locality = "Busaiteen"
+                adminArea = "Muharraq Governorate"
+                setAddressLine(0, "7J75+29X, Busaiteen, Bahrain")
+            }
+
+        val short = address.toShortAddressOrNull()
+
+        assertEquals("Busaiteen", short?.locality)
+        assertEquals("Busaiteen, Bahrain", short?.displayString())
+    }
+
+    @Test
+    fun `strips space-separated Google Plus Code prefix from segment`() {
+        assertEquals("Busaiteen, Bahrain", stripPlusCodes("7J75+29X Busaiteen, Bahrain"))
+        assertEquals("Road 2209, Busaiteen, Bahrain", stripPlusCodes("Road 2209, Busaiteen, Bahrain"))
+    }
 }

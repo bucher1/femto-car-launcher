@@ -397,6 +397,7 @@ class SettingsViewModelTest {
                     temperatureUnit = default.temperatureUnit,
                     clock = default.clock,
                     showClockSeconds = default.showClockSeconds,
+                    clockShowDate = default.clockShowDate,
                     showCalendar = default.showCalendar,
                     showWeather = default.showWeather,
                     showMusic = default.showMusic,
@@ -405,6 +406,7 @@ class SettingsViewModelTest {
                     musicShowAlbum = default.musicShowAlbum,
                     musicShowArt = default.musicShowArt,
                     musicAutoHideWhenIdle = default.musicAutoHideWhenIdle,
+                    musicAutoHideDelaySeconds = default.musicAutoHideDelaySeconds,
                 ),
                 store.settings.first(),
             )
@@ -525,7 +527,7 @@ class SettingsViewModelTest {
             val vm = viewModel()
             vm.onAction(SettingsAction.SetSpeedUnit(SpeedUnitSetting.MILES))
             vm.onAction(SettingsAction.SetShowClockSeconds(true))
-            vm.onAction(SettingsAction.SetDriverSide(DriverSide.LEFT))
+            vm.onAction(SettingsAction.SetDriverSide(DriverSide.RIGHT))
             advanceUntilIdle()
 
             vm.onAction(SettingsAction.ResetSection(SettingsSectionId.UNITS))
@@ -534,7 +536,7 @@ class SettingsViewModelTest {
             assertEquals(DisplaySettings.Default.speedUnit, store.settings.first().speedUnit)
             assertEquals(DisplaySettings.Default.showClockSeconds, store.settings.first().showClockSeconds)
             // Screen is a different section — untouched by a Units reset.
-            assertEquals(DriverSide.LEFT, store.settings.first().driverSide)
+            assertEquals(DriverSide.RIGHT, store.settings.first().driverSide)
         }
 
     @Test

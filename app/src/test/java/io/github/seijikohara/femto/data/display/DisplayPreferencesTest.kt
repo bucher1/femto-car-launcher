@@ -49,7 +49,7 @@ class DisplayPreferencesTest {
             store.setMusicShowArt(false)
             store.setCalendarDateOnly(true)
             store.setMotionTier(MotionTier.OFF)
-            store.setDriverSide(DriverSide.LEFT)
+            store.setDriverSide(DriverSide.RIGHT)
             assertNotEquals(DisplaySettings.Default, store.settings.first())
 
             // The two music-meta toggles persist and read back independently.
@@ -63,7 +63,7 @@ class DisplayPreferencesTest {
 
             store.settings.first().let { persisted ->
                 assertEquals(MotionTier.OFF, persisted.motionTier)
-                assertEquals(DriverSide.LEFT, persisted.driverSide)
+                assertEquals(DriverSide.RIGHT, persisted.driverSide)
             }
 
             // resetAllKeys() removes every key, so the read falls back to Default
@@ -71,7 +71,7 @@ class DisplayPreferencesTest {
             // already matches DisplaySettings.Default.
             store.resetAllKeys()
             assertEquals(DisplaySettings.Default, store.settings.first())
-            assertEquals(DriverSide.RIGHT, store.settings.first().driverSide)
+            assertEquals(DriverSide.LEFT, store.settings.first().driverSide)
         }
 
     @Test
@@ -173,20 +173,20 @@ class DisplayPreferencesTest {
             // border off / shadow on at the shared intensity / size constants.
             store.settings.first().let { s ->
                 assertFalse(s.glassShowBorder)
-                assertTrue(s.glassShadowEnabled)
+                assertFalse(s.glassShadowEnabled)
                 assertEquals(DEFAULT_GLASS_SHADOW_INTENSITY, s.glassShadowIntensity)
                 assertEquals(DEFAULT_GLASS_SHADOW_SIZE_DP, s.glassShadowSizeDp)
             }
 
-            // Round-trip: move each toggle off its default (border on, shadow off)
+            // Round-trip: move each toggle off its default (border on, shadow on)
             // and write non-default intensity / size.
             store.setGlassShowBorder(true)
-            store.setGlassShadowEnabled(false)
+            store.setGlassShadowEnabled(true)
             store.setGlassShadowIntensity(70)
             store.setGlassShadowSizeDp(16)
             store.settings.first().let { s ->
                 assertTrue(s.glassShowBorder)
-                assertFalse(s.glassShadowEnabled)
+                assertTrue(s.glassShadowEnabled)
                 assertEquals(70, s.glassShadowIntensity)
                 assertEquals(16, s.glassShadowSizeDp)
             }
@@ -257,6 +257,7 @@ class DisplayPreferencesTest {
                     temperatureUnit = DisplaySettings.Default.temperatureUnit,
                     clock = DisplaySettings.Default.clock,
                     showClockSeconds = DisplaySettings.Default.showClockSeconds,
+                    clockShowDate = DisplaySettings.Default.clockShowDate,
                 )
             assertEquals(expected, store.settings.first())
         }
@@ -303,6 +304,7 @@ class DisplayPreferencesTest {
                     musicShowAlbum = DisplaySettings.Default.musicShowAlbum,
                     musicShowArt = DisplaySettings.Default.musicShowArt,
                     musicAutoHideWhenIdle = DisplaySettings.Default.musicAutoHideWhenIdle,
+                    musicAutoHideDelaySeconds = DisplaySettings.Default.musicAutoHideDelaySeconds,
                 )
             assertEquals(expected, store.settings.first())
         }

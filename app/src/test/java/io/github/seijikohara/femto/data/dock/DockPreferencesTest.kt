@@ -31,10 +31,10 @@ class DockPreferencesTest {
             val store = freshStore()
 
             store.toggleNavHidden(DockNavId.MUSIC)
-            assertEquals(setOf(DockNavId.MUSIC), store.navHidden.first())
+            assertEquals(DEFAULT_DOCK_NAV_HIDDEN + DockNavId.MUSIC, store.navHidden.first())
 
             store.toggleNavHidden(DockNavId.MUSIC)
-            assertEquals(emptySet(), store.navHidden.first())
+            assertEquals(DEFAULT_DOCK_NAV_HIDDEN, store.navHidden.first())
         }
 
     @Test
@@ -42,9 +42,10 @@ class DockPreferencesTest {
         runTest {
             val store = freshStore()
 
-            // Hide every id but one; then attempt to hide the survivor.
+            // Hide every currently visible id but one; then attempt to hide the survivor.
             val survivor = DockNavId.APPS
-            DockNavId.entries.filter { it != survivor }.forEach { store.toggleNavHidden(it) }
+            val initiallyHidden = store.navHidden.first()
+            DockNavId.entries.filter { it != survivor && it !in initiallyHidden }.forEach { store.toggleNavHidden(it) }
             store.toggleNavHidden(survivor)
 
             // The survivor stays visible — at least one id always remains.
@@ -56,6 +57,7 @@ class DockPreferencesTest {
         runTest {
             val store = freshStore()
 
+            store.setStatusClusterVisible(true)
             store.toggleStatusHidden(DockStatusId.BATTERY)
             assertEquals(setOf(DockStatusId.BATTERY), store.statusHidden.first())
 
@@ -68,6 +70,7 @@ class DockPreferencesTest {
         runTest {
             val store = freshStore()
 
+            store.setStatusClusterVisible(true)
             DockStatusId.entries.forEach { store.toggleStatusHidden(it) }
 
             // No keep-one floor here: the cluster is read-only, so an empty one
@@ -92,6 +95,7 @@ class DockPreferencesTest {
     fun `setStatusClusterVisible true also restores indicators hidden one at a time`() =
         runTest {
             val store = freshStore()
+            store.setStatusClusterVisible(true)
             store.toggleStatusHidden(DockStatusId.GPS)
 
             store.setStatusClusterVisible(true)
@@ -105,6 +109,7 @@ class DockPreferencesTest {
     fun `moveStatus swaps an id with its right-hand visible neighbor`() =
         runTest {
             val store = freshStore()
+            store.setStatusClusterVisible(true)
 
             store.moveStatus(DockStatusId.WIFI, 1)
 
@@ -124,6 +129,7 @@ class DockPreferencesTest {
     fun `moveStatus skips over a hidden id, which keeps its own slot`() =
         runTest {
             val store = freshStore()
+            store.setStatusClusterVisible(true)
             store.toggleStatusHidden(DockStatusId.BLUETOOTH)
 
             // Visible order is CELLULAR, WIFI, GPS, BATTERY; WIFI's right-hand
@@ -154,10 +160,10 @@ class DockPreferencesTest {
 
             store.resetToDefaults()
 
-            assertEquals(DockNavId.entries, store.navOrder.first())
-            assertEquals(emptySet(), store.navHidden.first())
+            assertEquals(DEFAULT_DOCK_NAV_ORDER, store.navOrder.first())
+            assertEquals(DEFAULT_DOCK_NAV_HIDDEN, store.navHidden.first())
             assertEquals(DockStatusId.entries, store.statusOrder.first())
-            assertEquals(emptySet(), store.statusHidden.first())
+            assertEquals(DEFAULT_DOCK_STATUS_HIDDEN, store.statusHidden.first())
         }
 
     private suspend fun freshStore(): DockPreferences =

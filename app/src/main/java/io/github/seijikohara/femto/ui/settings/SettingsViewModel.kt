@@ -351,6 +351,10 @@ internal class SettingsViewModel(
                     displayPreferences.setShowClockSeconds(action.value)
                 }
 
+                is SettingsAction.SetClockShowDate -> {
+                    displayPreferences.setClockShowDate(action.value)
+                }
+
                 is SettingsAction.SetFullscreen -> {
                     displayPreferences.setFullscreen(action.value)
                 }
@@ -493,6 +497,10 @@ internal class SettingsViewModel(
 
                 is SettingsAction.SetMusicAutoHideWhenIdle -> {
                     displayPreferences.setMusicAutoHideWhenIdle(action.value)
+                }
+
+                is SettingsAction.SetMusicAutoHideDelaySeconds -> {
+                    displayPreferences.setMusicAutoHideDelaySeconds(action.value)
                 }
 
                 is SettingsAction.SetLocationQuality -> {

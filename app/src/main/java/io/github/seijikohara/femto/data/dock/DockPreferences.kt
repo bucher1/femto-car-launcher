@@ -34,6 +34,21 @@ internal enum class DockNavId { PHONE, APPS, MUSIC, NAVIGATION, BROWSER, ASSISTA
  */
 internal enum class DockStatusId { CELLULAR, WIFI, BLUETOOTH, GPS, BATTERY }
 
+internal val DEFAULT_DOCK_NAV_ORDER: List<DockNavId> =
+    listOf(
+        DockNavId.MUSIC,
+        DockNavId.APPS,
+        DockNavId.NAVIGATION,
+        DockNavId.BROWSER,
+        DockNavId.SETTINGS,
+        DockNavId.PHONE,
+        DockNavId.ASSISTANT,
+    )
+
+internal val DEFAULT_DOCK_NAV_HIDDEN: Set<DockNavId> = setOf(DockNavId.PHONE, DockNavId.ASSISTANT)
+
+internal val DEFAULT_DOCK_STATUS_HIDDEN: Set<DockStatusId> = DockStatusId.entries.toSet()
+
 // A dock-id name can never contain a newline, so it is a safe join separator
 // for a persisted order list (mirrors DrawerPreferences' PIN_SEPARATOR).
 private const val ORDER_SEPARATOR = "\n"
@@ -48,26 +63,31 @@ private const val ORDER_SEPARATOR = "\n"
  * entry across an enum change, and a fresh / cleared store resolves to
  * exactly [T]'s declared order — today's factory default.
  */
-internal inline fun <reified T : Enum<T>> resolveDockOrder(persisted: String?): List<T> {
-    val all = enumEntries<T>()
+internal inline fun <reified T : Enum<T>> resolveDockOrder(
+    persisted: String?,
+    defaultOrder: List<T> = enumEntries<T>(),
+): List<T> {
     val kept =
         persisted
             ?.splitStoredList(ORDER_SEPARATOR)
             ?.mapNotNull { name -> name.toEnumOrNull<T>() }
             ?.distinct()
             ?: emptyList()
-    return kept + all.filterNot { it in kept }
+    return kept + defaultOrder.filterNot { it in kept }
 }
 
 /**
  * Resolve a persisted name set into a [T] set, dropping any name that no
  * longer matches a [T] entry (a removed / renamed id).
  */
-internal inline fun <reified T : Enum<T>> resolveDockHidden(persisted: Set<String>?): Set<T> =
+internal inline fun <reified T : Enum<T>> resolveDockHidden(
+    persisted: Set<String>?,
+    defaultHidden: Set<T> = emptySet(),
+): Set<T> =
     persisted
         ?.mapNotNull { name -> name.toEnumOrNull<T>() }
         ?.toSet()
-        ?: emptySet()
+        ?: defaultHidden
 
 /**
  * Swap [id] one step toward [direction] (-1 = left/earlier, +1 = right/later)
@@ -182,16 +202,16 @@ internal class DockPreferences(
     private val prefs: Flow<Preferences> = context.dockDataStore.data.catchIoAsDefaults(TAG)
 
     override val navOrder: Flow<List<DockNavId>> =
-        prefs.map { prefs -> resolveDockOrder(prefs[NAV_ORDER_KEY]) }
+        prefs.map { prefs -> resolveDockOrder(prefs[NAV_ORDER_KEY], DEFAULT_DOCK_NAV_ORDER) }
 
     override val navHidden: Flow<Set<DockNavId>> =
-        prefs.map { prefs -> resolveDockHidden(prefs[NAV_HIDDEN_KEY]) }
+        prefs.map { prefs -> resolveDockHidden(prefs[NAV_HIDDEN_KEY], DEFAULT_DOCK_NAV_HIDDEN) }
 
     override val statusOrder: Flow<List<DockStatusId>> =
         prefs.map { prefs -> resolveDockOrder(prefs[STATUS_ORDER_KEY]) }
 
     override val statusHidden: Flow<Set<DockStatusId>> =
-        prefs.map { prefs -> resolveDockHidden(prefs[STATUS_HIDDEN_KEY]) }
+        prefs.map { prefs -> resolveDockHidden(prefs[STATUS_HIDDEN_KEY], DEFAULT_DOCK_STATUS_HIDDEN) }
 
     override suspend fun setNavOrder(value: List<DockNavId>) {
         context.dockDataStore.editOrLog(
@@ -201,7 +221,7 @@ internal class DockPreferences(
 
     override suspend fun toggleNavHidden(id: DockNavId) {
         context.dockDataStore.editOrLog(TAG) { prefs ->
-            val current = resolveDockHidden<DockNavId>(prefs[NAV_HIDDEN_KEY])
+            val current = resolveDockHidden(prefs[NAV_HIDDEN_KEY], DEFAULT_DOCK_NAV_HIDDEN)
             val updated = current.toggledKeepingOneVisible(id)
             // Never hide the last visible button — the dock must keep at least one
             // actionable id. The edit menu gates this too, but the invariant belongs
@@ -214,7 +234,7 @@ internal class DockPreferences(
 
     override suspend fun toggleStatusHidden(id: DockStatusId) {
         context.dockDataStore.editOrLog(TAG) { prefs ->
-            val current = resolveDockHidden<DockStatusId>(prefs[STATUS_HIDDEN_KEY])
+            val current = resolveDockHidden(prefs[STATUS_HIDDEN_KEY], DEFAULT_DOCK_STATUS_HIDDEN)
             // No keep-one floor here, deliberately: toggleNavHidden's floor keeps the
             // dock ACTIONABLE, and read-only indicators have nothing to keep reachable.
             val updated = if (id in current) current - id else current + id
@@ -235,7 +255,7 @@ internal class DockPreferences(
     ) {
         context.dockDataStore.editOrLog(TAG) { prefs ->
             val order = resolveDockOrder<DockStatusId>(prefs[STATUS_ORDER_KEY])
-            val hidden = resolveDockHidden<DockStatusId>(prefs[STATUS_HIDDEN_KEY])
+            val hidden = resolveDockHidden(prefs[STATUS_HIDDEN_KEY], DEFAULT_DOCK_STATUS_HIDDEN)
             prefs[STATUS_ORDER_KEY] =
                 moveWithinVisible(order, hidden, id, direction).map { it.name }.joinStoredList(ORDER_SEPARATOR)
         }

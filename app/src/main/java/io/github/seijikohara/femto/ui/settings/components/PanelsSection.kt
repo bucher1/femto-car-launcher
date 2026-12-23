@@ -37,9 +37,12 @@ import io.github.seijikohara.femto.ui.common.DialogButton
 import io.github.seijikohara.femto.ui.common.DialogFullscreenEffect
 import io.github.seijikohara.femto.ui.common.MessageDialog
 import io.github.seijikohara.femto.ui.locale.asciiPluralStringResource
+import io.github.seijikohara.femto.ui.locale.asciiStringResource
 import io.github.seijikohara.femto.ui.settings.SettingsAction
 import io.github.seijikohara.femto.ui.settings.SettingsUiState
 import io.github.seijikohara.femto.ui.settings.VideoFileSummary
+import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MAX_MUSIC_AUTO_HIDE_DELAY
+import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MIN_MUSIC_AUTO_HIDE_DELAY
 import io.github.seijikohara.femto.ui.theme.FemtoDimens
 import io.github.seijikohara.femto.ui.video.rememberVideoPicker
 
@@ -55,7 +58,70 @@ internal fun PanelsSection(
     // Registered here, outside the rows that come and go with the window
     // switch, so a pick the user is making survives the rows leaving.
     val pickVideo = rememberVideoPicker { uri -> onAction(SettingsAction.SetVideoFile(uri)) }
-    SettingsGroup {
+    SettingsGroup(header = stringResource(R.string.settings_panels_music_header)) {
+        item { shapes ->
+            SwitchRow(
+                title = stringResource(R.string.settings_group_panel_music),
+                checked = uiState.display.showMusic,
+                onCheckedChange = { onAction(SettingsAction.SetShowMusic(it)) },
+                shapes = shapes,
+            )
+        }
+        animatedItem(visible = uiState.display.showMusic) { shapes ->
+            SwitchRow(
+                title = stringResource(R.string.settings_group_panel_music_auto_hide),
+                checked = uiState.display.musicAutoHideWhenIdle,
+                onCheckedChange = { onAction(SettingsAction.SetMusicAutoHideWhenIdle(it)) },
+                shapes = shapes,
+                summary = stringResource(R.string.settings_panel_music_auto_hide_desc),
+            )
+        }
+        animatedItem(visible = uiState.display.showMusic && uiState.display.musicAutoHideWhenIdle) { shapes ->
+            val delaySec = uiState.display.musicAutoHideDelaySeconds
+            SliderRow(
+                title = stringResource(R.string.settings_music_auto_hide_delay),
+                valueLabel =
+                    if (delaySec == 0) {
+                        stringResource(R.string.settings_music_auto_hide_delay_immediate)
+                    } else {
+                        asciiStringResource(R.string.settings_music_auto_hide_delay_value, delaySec)
+                    },
+                value = delaySec,
+                range = MIN_MUSIC_AUTO_HIDE_DELAY..MAX_MUSIC_AUTO_HIDE_DELAY,
+                onValueChange = { onAction(SettingsAction.SetMusicAutoHideDelaySeconds(it)) },
+                shapes = shapes,
+                description = stringResource(R.string.settings_music_auto_hide_delay_desc),
+            )
+        }
+        animatedItem(visible = uiState.display.showMusic) { shapes ->
+            SwitchRow(
+                title = stringResource(R.string.settings_group_panel_music_art),
+                checked = uiState.display.musicShowArt,
+                onCheckedChange = { onAction(SettingsAction.SetMusicShowArt(it)) },
+                shapes = shapes,
+                summary = stringResource(R.string.settings_panel_music_art_desc),
+            )
+        }
+        animatedItem(visible = uiState.display.showMusic) { shapes ->
+            SwitchRow(
+                title = stringResource(R.string.settings_group_panel_music_album),
+                checked = uiState.display.musicShowAlbum,
+                onCheckedChange = { onAction(SettingsAction.SetMusicShowAlbum(it)) },
+                shapes = shapes,
+                summary = stringResource(R.string.settings_panel_music_album_desc),
+            )
+        }
+        animatedItem(visible = uiState.display.showMusic) { shapes ->
+            SwitchRow(
+                title = stringResource(R.string.settings_group_panel_music_spectrum),
+                checked = uiState.display.musicSpectrum,
+                onCheckedChange = { onAction(SettingsAction.SetMusicSpectrum(it)) },
+                shapes = shapes,
+                summary = stringResource(R.string.settings_panel_music_spectrum_desc),
+            )
+        }
+    }
+    SettingsGroup(header = stringResource(R.string.settings_panels_cards_header)) {
         item { shapes ->
             SwitchRow(
                 title = stringResource(R.string.settings_group_panel_calendar),
@@ -97,50 +163,8 @@ internal fun PanelsSection(
                 shapes = shapes,
             )
         }
-        item { shapes ->
-            SwitchRow(
-                title = stringResource(R.string.settings_group_panel_music),
-                checked = uiState.display.showMusic,
-                onCheckedChange = { onAction(SettingsAction.SetShowMusic(it)) },
-                shapes = shapes,
-            )
-        }
-        animatedItem(visible = uiState.display.showMusic) { shapes ->
-            SwitchRow(
-                title = stringResource(R.string.settings_group_panel_music_auto_hide),
-                checked = uiState.display.musicAutoHideWhenIdle,
-                onCheckedChange = { onAction(SettingsAction.SetMusicAutoHideWhenIdle(it)) },
-                shapes = shapes,
-                summary = stringResource(R.string.settings_panel_music_auto_hide_desc),
-            )
-        }
-        item { shapes ->
-            SwitchRow(
-                title = stringResource(R.string.settings_group_panel_music_spectrum),
-                checked = uiState.display.musicSpectrum,
-                onCheckedChange = { onAction(SettingsAction.SetMusicSpectrum(it)) },
-                shapes = shapes,
-                summary = stringResource(R.string.settings_panel_music_spectrum_desc),
-            )
-        }
-        item { shapes ->
-            SwitchRow(
-                title = stringResource(R.string.settings_group_panel_music_album),
-                checked = uiState.display.musicShowAlbum,
-                onCheckedChange = { onAction(SettingsAction.SetMusicShowAlbum(it)) },
-                shapes = shapes,
-                summary = stringResource(R.string.settings_panel_music_album_desc),
-            )
-        }
-        item { shapes ->
-            SwitchRow(
-                title = stringResource(R.string.settings_group_panel_music_art),
-                checked = uiState.display.musicShowArt,
-                onCheckedChange = { onAction(SettingsAction.SetMusicShowArt(it)) },
-                shapes = shapes,
-                summary = stringResource(R.string.settings_panel_music_art_desc),
-            )
-        }
+    }
+    SettingsGroup(header = stringResource(R.string.settings_panels_video_header)) {
         item { shapes ->
             SwitchRow(
                 title = stringResource(R.string.settings_group_panel_video),

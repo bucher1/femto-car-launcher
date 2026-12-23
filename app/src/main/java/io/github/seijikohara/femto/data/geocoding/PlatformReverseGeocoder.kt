@@ -69,11 +69,39 @@ internal class PlatformReverseGeocoder(
  * through the city-level fields so the weather card still names a place when the
  * primary locality is absent.
  */
+// Open Location Code (Google Plus Code), e.g. "7J75+29X" or "849VCWC8+R9".
+// Android's platform Geocoder prepends these to getAddressLine(0) when no street
+// number exists (common across Bahrain and other regions).
+private val PlusCodeSegmentRegex =
+    Regex("^[23456789CFGHJMPQRVWX]{4,8}\\+[23456789CFGHJMPQRVWX]{2,3}$", RegexOption.IGNORE_CASE)
+private val LeadingPlusCodeRegex =
+    Regex("^[23456789CFGHJMPQRVWX]{4,8}\\+[23456789CFGHJMPQRVWX]{2,3}\\s+", RegexOption.IGNORE_CASE)
+
+internal fun isPlusCode(value: String): Boolean = PlusCodeSegmentRegex.matches(value.trim())
+
+internal fun stripPlusCodes(addressLine: String): String {
+    if (addressLine.isBlank()) return ""
+    val cleaned =
+        addressLine
+            .split(',', '،')
+            .mapNotNull { raw ->
+                val trimmed = raw.trim()
+                when {
+                    trimmed.isEmpty() || isPlusCode(trimmed) -> null
+                    else -> trimmed.replace(LeadingPlusCodeRegex, "").trim().takeIf { it.isNotEmpty() }
+                }
+            }
+    return cleaned.joinToString(", ")
+}
+
 internal fun Address.toShortAddressOrNull(): ShortAddress? {
-    val place = locality ?: subLocality ?: subAdminArea ?: adminArea ?: return null
+    val place =
+        listOfNotNull(locality, subLocality, subAdminArea, adminArea)
+            .firstOrNull { !isPlusCode(it) }
+            ?: return null
     return ShortAddress(
         locality = place,
-        region = adminArea?.takeIf { it != place },
-        line = getAddressLine(0).orEmpty(),
+        region = adminArea?.takeIf { it != place && !isPlusCode(it) },
+        line = stripPlusCodes(getAddressLine(0).orEmpty()),
     )
 }

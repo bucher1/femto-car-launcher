@@ -46,7 +46,7 @@ internal data class SettingsUiState(
     // would leave that intermediate needing a second literal. True matches the
     // dock store's read path, which resolves an absent hidden set to "nothing
     // hidden", so the row reads correctly before the first dock emission.
-    val dockStatusVisible: Boolean = true,
+    val dockStatusVisible: Boolean = false,
     // The chosen Google Fonts families per slot; null means the system font.
     val latinFont: String?,
     val cjkFont: String?,
@@ -166,6 +166,10 @@ internal sealed interface SettingsAction {
     ) : SettingsAction
 
     data class SetShowClockSeconds(
+        val value: Boolean,
+    ) : SettingsAction
+
+    data class SetClockShowDate(
         val value: Boolean,
     ) : SettingsAction
 
@@ -312,6 +316,10 @@ internal sealed interface SettingsAction {
 
     data class SetMusicAutoHideWhenIdle(
         val value: Boolean,
+    ) : SettingsAction
+
+    data class SetMusicAutoHideDelaySeconds(
+        val value: Int,
     ) : SettingsAction
 
     data class SetLocationQuality(

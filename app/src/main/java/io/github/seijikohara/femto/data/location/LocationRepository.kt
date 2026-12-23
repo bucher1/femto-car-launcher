@@ -11,6 +11,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.content.getSystemService
 import androidx.core.location.LocationListenerCompat
 import androidx.core.location.LocationManagerCompat
@@ -34,6 +35,16 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 
 private const val TAG = "LocationRepository"
+private const val LAST_FIX_PREFS = "femto_last_known_location"
+private const val KEY_LAT = "lat"
+private const val KEY_LON = "lon"
+private const val KEY_BEARING = "bearing"
+private const val KEY_HAS_BEARING = "has_bearing"
+private const val KEY_ALTITUDE = "altitude"
+private const val KEY_HAS_ALTITUDE = "has_altitude"
+private const val KEY_TIME = "time"
+private const val CACHED_PROVIDER = "cached"
+private const val PERSIST_THROTTLE_NANOS = 15_000_000_000L
 
 // Every provider the launcher reads a position from, each on its own (rawLocationFlow says why both): the one list
 // for the location flow's registrations and for a request for the current position ([PlatformCurrentFixSource]).
@@ -54,6 +65,12 @@ internal class LocationRepository(
     private val nowElapsedRealtimeNanos: () -> Long = SystemClock::elapsedRealtimeNanos,
 ) {
     private val locationManager: LocationManager = checkNotNull(context.getSystemService())
+    private val lastFixPrefs by lazy {
+        context.applicationContext.getSharedPreferences(LAST_FIX_PREFS, Context.MODE_PRIVATE)
+    }
+
+    @Volatile
+    private var lastPersistedElapsedNanos: Long = Long.MIN_VALUE
 
     // Cold per-collector flow: each terminal collection registers updates and seeds
     // getLastKnownLocation. Never expose this directly; it is the upstream for the shared flow.
@@ -121,7 +138,14 @@ internal class LocationRepository(
                 }.onFailure { logProviderFailure("register", provider, it) }
             }
 
-            if (!seeded) trySend(null)
+            if (!seeded) {
+                val persisted = readPersistedFix()
+                if (persisted != null) {
+                    trySend(persisted)
+                } else {
+                    trySend(null)
+                }
+            }
 
             awaitClose { locationManager.removeUpdates(listener) }
         }.flowOn(Dispatchers.Main.immediate)
@@ -149,8 +173,14 @@ internal class LocationRepository(
             // touches the recency baseline.
             if (fix == null) return@filter true
             val usable = isUsableFix(fix, lastAcceptedElapsedNanos)
-            if (usable && canAnchorRecency(fix, nowElapsedRealtimeNanos())) {
-                lastAcceptedElapsedNanos = fix.elapsedRealtimeNanos
+            if (usable) {
+                val nowNanos = nowElapsedRealtimeNanos()
+                if (canAnchorRecency(fix, nowNanos)) {
+                    lastAcceptedElapsedNanos = fix.elapsedRealtimeNanos
+                }
+                if (fix.provider != CACHED_PROVIDER) {
+                    maybePersistFix(fix, nowNanos)
+                }
             }
             usable
         }
@@ -189,6 +219,47 @@ internal class LocationRepository(
     // The repository factory already builds one LocationRepository and passes the single flow
     // instance to all consumers, so returning the shared flow makes that sharing real.
     fun locationFlow(): Flow<Location?> = shared
+
+    private fun readPersistedFix(): Location? =
+        runCatching {
+            if (!lastFixPrefs.contains(KEY_LAT) || !lastFixPrefs.contains(KEY_LON)) return null
+            val lat = Double.fromBits(lastFixPrefs.getLong(KEY_LAT, 0L))
+            val lon = Double.fromBits(lastFixPrefs.getLong(KEY_LON, 0L))
+            if (!isRealCoordinate(lat, lon)) return null
+            Location(CACHED_PROVIDER).apply {
+                latitude = lat
+                longitude = lon
+                time = lastFixPrefs.getLong(KEY_TIME, 0L)
+                elapsedRealtimeNanos = 0L
+                speed = 0f
+                if (lastFixPrefs.getBoolean(KEY_HAS_BEARING, false)) {
+                    bearing = lastFixPrefs.getFloat(KEY_BEARING, 0f)
+                }
+                if (lastFixPrefs.getBoolean(KEY_HAS_ALTITUDE, false)) {
+                    altitude = Double.fromBits(lastFixPrefs.getLong(KEY_ALTITUDE, 0L))
+                }
+            }
+        }.getOrNull()
+
+    private fun maybePersistFix(
+        fix: Location,
+        nowNanos: Long,
+    ) {
+        val last = lastPersistedElapsedNanos
+        if (last != Long.MIN_VALUE && nowNanos - last in 0 until PERSIST_THROTTLE_NANOS) return
+        lastPersistedElapsedNanos = nowNanos
+        runCatching {
+            lastFixPrefs.edit {
+                putLong(KEY_LAT, fix.latitude.toRawBits())
+                putLong(KEY_LON, fix.longitude.toRawBits())
+                putLong(KEY_TIME, fix.time)
+                putBoolean(KEY_HAS_BEARING, fix.hasBearing())
+                if (fix.hasBearing()) putFloat(KEY_BEARING, fix.bearing)
+                putBoolean(KEY_HAS_ALTITUDE, fix.hasAltitude())
+                if (fix.hasAltitude()) putLong(KEY_ALTITUDE, fix.altitude.toRawBits())
+            }
+        }
+    }
 }
 
 // Top-level for [PlatformCurrentFixSource], whose per-provider requests fail the same two ways.

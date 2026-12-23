@@ -57,6 +57,8 @@ internal class FakeDisplaySettingsStore(
 
     override suspend fun setShowClockSeconds(value: Boolean) = state.update { it.copy(showClockSeconds = value) }
 
+    override suspend fun setClockShowDate(value: Boolean) = state.update { it.copy(clockShowDate = value) }
+
     override suspend fun setFullscreen(value: FullscreenSetting) = state.update { it.copy(fullscreen = value) }
 
     override suspend fun setDockPosition(value: DockPosition) = state.update { it.copy(dockPosition = value) }
@@ -137,6 +139,9 @@ internal class FakeDisplaySettingsStore(
     override suspend fun setMusicAutoHideWhenIdle(value: Boolean) =
         state.update { it.copy(musicAutoHideWhenIdle = value) }
 
+    override suspend fun setMusicAutoHideDelaySeconds(value: Int) =
+        state.update { it.copy(musicAutoHideDelaySeconds = value) }
+
     override suspend fun setMapBackend(value: MapBackend) = state.update { it.copy(mapBackend = value) }
 
     override suspend fun setGoogleMapsApiKey(value: String) = state.update { it.copy(googleMapsApiKey = value) }
@@ -201,6 +206,10 @@ internal class FakeDisplaySettingsStore(
 
             DisplayPreferences.SHOW_CLOCK_SECONDS_KEY -> {
                 copy(showClockSeconds = default.showClockSeconds)
+            }
+
+            DisplayPreferences.CLOCK_SHOW_DATE_KEY -> {
+                copy(clockShowDate = default.clockShowDate)
             }
 
             DisplayPreferences.FULLSCREEN_KEY -> {
@@ -337,6 +346,10 @@ internal class FakeDisplaySettingsStore(
 
             DisplayPreferences.MUSIC_AUTO_HIDE_WHEN_IDLE_KEY -> {
                 copy(musicAutoHideWhenIdle = default.musicAutoHideWhenIdle)
+            }
+
+            DisplayPreferences.MUSIC_AUTO_HIDE_DELAY_SEC_KEY -> {
+                copy(musicAutoHideDelaySeconds = default.musicAutoHideDelaySeconds)
             }
 
             DisplayPreferences.MAP_BACKEND_KEY -> {

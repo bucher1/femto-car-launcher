@@ -50,6 +50,7 @@ internal fun DashboardOverlays(
     uiState: HomeUiState,
     is24Hour: Boolean,
     showClockSeconds: Boolean,
+    showClockDate: Boolean = false,
     speedUnit: SpeedUnit,
     temperatureUnit: TemperatureUnit,
     panels: PanelVisibility,
@@ -101,6 +102,7 @@ internal fun DashboardOverlays(
     calendarDateOnly: Boolean = false,
     musicShowAlbum: Boolean = true,
     musicShowArt: Boolean = true,
+    musicVisible: Boolean = panels.music,
     clock: Clock = Clock.systemDefaultZone(),
 ) {
     // The video window's and panel's last state while the window was on:
@@ -188,6 +190,7 @@ internal fun DashboardOverlays(
         ClockOverlay(
             is24Hour = is24Hour,
             showSeconds = showClockSeconds,
+            showDate = showClockDate,
             hazeState = hazeState,
             glassConfig = glassConfig,
             clock = clock,
@@ -269,7 +272,7 @@ internal fun DashboardOverlays(
         // composed. The one size the cards report back, the wrapping portrait
         // band's height, keeps its last value, because the node that reports
         // it leaves with them instead of measuring empty.
-        if (layout.hasCards) {
+        if (layout.hasCards || panels.music) {
             Motion.Presence(
                 visible = !infoCardsAside,
                 modifier =
@@ -324,6 +327,7 @@ internal fun DashboardOverlays(
                     calendarDateOnly = calendarDateOnly,
                     musicShowAlbum = musicShowAlbum,
                     musicShowArt = musicShowArt,
+                    musicVisible = musicVisible,
                     rowMusicWidth = layout.landscapeCardWidth.takeIf { layout.bottomCards },
                 )
             }

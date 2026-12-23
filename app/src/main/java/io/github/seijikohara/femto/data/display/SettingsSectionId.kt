@@ -61,6 +61,7 @@ internal enum class SettingsSectionId(
             DisplayPreferences.TEMPERATURE_KEY,
             DisplayPreferences.CLOCK_KEY,
             DisplayPreferences.SHOW_CLOCK_SECONDS_KEY,
+            DisplayPreferences.CLOCK_SHOW_DATE_KEY,
         ),
     ),
     MAP(
@@ -101,6 +102,7 @@ internal enum class SettingsSectionId(
             DisplayPreferences.MUSIC_SHOW_ALBUM_KEY,
             DisplayPreferences.MUSIC_SHOW_ART_KEY,
             DisplayPreferences.MUSIC_AUTO_HIDE_WHEN_IDLE_KEY,
+            DisplayPreferences.MUSIC_AUTO_HIDE_DELAY_SEC_KEY,
         ),
     ),
 

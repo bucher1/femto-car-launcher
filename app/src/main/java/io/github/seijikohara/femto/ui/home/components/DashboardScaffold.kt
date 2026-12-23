@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,6 +34,7 @@ import io.github.seijikohara.femto.ui.home.DashboardSettings
 import io.github.seijikohara.femto.ui.home.HomeAction
 import io.github.seijikohara.femto.ui.home.HomeUiState
 import io.github.seijikohara.femto.ui.video.VideoHost
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Clock
 
@@ -95,15 +97,34 @@ internal fun DashboardScaffold(
     // (HomeViewModel.receivedPlace); it opens the panel on that place.
     receivedPlace: ReceivedPlace? = null,
 ) = BoxWithConstraints(modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-    // When auto-hide is enabled, hide the music card unless audio is actively
-    // playing (paused, stopped, or last played all stay hidden for privacy).
+    // When auto-hide is enabled, show the music card while audio is actively playing,
+    // then wait for the configured inactivity delay before smoothly hiding it.
     val musicPlaying = (uiState.musicState as? MusicCardState.Playing)?.nowPlaying?.isPlaying == true
-    val effectivePanels =
-        if (settings.musicAutoHideWhenIdle && !musicPlaying) {
-            settings.panels.copy(music = false)
-        } else {
-            settings.panels
+    var hasPlayedInSession by remember { mutableStateOf(musicPlaying) }
+    var musicAutoHideVisible by remember { mutableStateOf(!settings.musicAutoHideWhenIdle || musicPlaying) }
+    LaunchedEffect(musicPlaying, settings.musicAutoHideWhenIdle, settings.musicAutoHideDelaySeconds) {
+        when {
+            !settings.musicAutoHideWhenIdle -> {
+                musicAutoHideVisible = true
+            }
+
+            musicPlaying -> {
+                hasPlayedInSession = true
+                musicAutoHideVisible = true
+            }
+
+            !hasPlayedInSession || settings.musicAutoHideDelaySeconds <= 0 -> {
+                musicAutoHideVisible = false
+            }
+
+            else -> {
+                delay(settings.musicAutoHideDelaySeconds * 1_000L)
+                musicAutoHideVisible = false
+            }
         }
+    }
+    val musicCardVisible = settings.panels.music && musicAutoHideVisible
+    val effectivePanels = settings.panels.copy(music = musicCardVisible)
     // Rebuilt from the constraints on every pass, so it never outlives the viewport
     // or the settings it was built from.
     val layout = dashboardLayout(DpSize(maxWidth, maxHeight), settings.copy(panels = effectivePanels))
@@ -142,9 +163,8 @@ internal fun DashboardScaffold(
     // state. The snapshot render-caches that keep exit animations fed stay in
     // DashboardOverlays.
     val hasNowPlaying =
-        (uiState.musicState as? MusicCardState.Playing)?.nowPlaying?.let {
-            !settings.musicAutoHideWhenIdle || it.isPlaying
-        } == true
+        (uiState.musicState as? MusicCardState.Playing)?.nowPlaying != null &&
+            (!settings.musicAutoHideWhenIdle || musicAutoHideVisible)
     LaunchedEffect(hasNowPlaying) {
         if (!hasNowPlaying) panelsState.close(DashboardPanel.NOW_PLAYING)
     }
@@ -278,9 +298,10 @@ internal fun DashboardScaffold(
         uiState = uiState,
         is24Hour = settings.is24Hour,
         showClockSeconds = settings.showClockSeconds,
+        showClockDate = settings.clockShowDate,
         speedUnit = settings.speedUnit,
         temperatureUnit = settings.temperatureUnit,
-        panels = effectivePanels,
+        panels = settings.panels,
         glassConfig = settings.glass,
         layout = layout,
         bottomCardExtent = bottomCardExtent,
@@ -304,6 +325,7 @@ internal fun DashboardScaffold(
         calendarDateOnly = settings.calendarDateOnly,
         musicShowAlbum = settings.musicShowAlbum,
         musicShowArt = settings.musicShowArt,
+        musicVisible = musicCardVisible,
         clock = clock,
     )
 

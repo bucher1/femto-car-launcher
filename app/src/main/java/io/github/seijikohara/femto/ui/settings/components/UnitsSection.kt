@@ -73,4 +73,12 @@ internal fun UnitsSection(
             shapes = shapes,
         )
     }
+    item { shapes ->
+        SwitchRow(
+            title = stringResource(R.string.settings_group_clock_date),
+            checked = uiState.display.clockShowDate,
+            onCheckedChange = { onAction(SettingsAction.SetClockShowDate(it)) },
+            shapes = shapes,
+        )
+    }
 }

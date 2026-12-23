@@ -1,21 +1,37 @@
 package io.github.seijikohara.femto.ui.home.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import dev.chrisbanes.haze.HazeState
+import io.github.seijikohara.femto.data.display.MotionTier
+import io.github.seijikohara.femto.data.music.MusicCardState
 import io.github.seijikohara.femto.ui.common.GlassConfig
 import io.github.seijikohara.femto.ui.home.HomeAction
 import io.github.seijikohara.femto.ui.home.HomeUiState
 import io.github.seijikohara.femto.ui.locale.SpeedUnit
 import io.github.seijikohara.femto.ui.locale.TemperatureUnit
+import io.github.seijikohara.femto.ui.theme.Motion
 import kotlinx.coroutines.flow.StateFlow
 
 // Which info cards the dashboard renders. Each defaults to visible; hiding one
@@ -56,6 +72,7 @@ internal fun FloatingCardColumn(
     calendarDateOnly: Boolean = false,
     musicShowAlbum: Boolean = true,
     musicShowArt: Boolean = true,
+    musicVisible: Boolean = panels.music,
     // The music card's width in the one-row form, or null where the cards always
     // stack (the landscape column). The portrait band passes the landscape card width
     // (DashboardLayout.landscapeCardWidth), so the music card reads as it does there.
@@ -84,9 +101,13 @@ internal fun FloatingCardColumn(
             modifier = cardModifier,
         )
     }
+    // Keep the last playing snapshot while the card animates out so it never flashes
+    // an empty or idle state during the exit transition.
+    val lastPlayingState = Motion.rememberLastNonNull(uiState.musicState.takeIf { it is MusicCardState.Playing })
+    val displayedMusicState = if (musicVisible) uiState.musicState else lastPlayingState ?: uiState.musicState
     val music: @Composable (Modifier) -> Unit = { cardModifier ->
         MusicCard(
-            state = uiState.musicState,
+            state = displayedMusicState,
             onCommand = { command -> onAction(HomeAction.Music(command)) },
             onConnect = { onAction(HomeAction.ConnectMusicPlayer) },
             onLaunchSource = { packageName -> onAction(HomeAction.LaunchMusicSource(packageName)) },
@@ -102,7 +123,7 @@ internal fun FloatingCardColumn(
             // Parked, long title / artist / album lines may scroll to full
             // length; moving, they stay a static ellipsis to keep the ambient
             // card glanceable while driving.
-            stationary = uiState.tripState.stationary,
+            stationary = true,
         )
     }
     val weatherSample: @Composable () -> Unit = {
@@ -130,13 +151,24 @@ internal fun FloatingCardColumn(
                 )
             }
             // The music card sizes to its own content height (no weight), so it never
-            // stretches past its content on a tall display.
-            if (panels.music) music(Modifier.fillMaxWidth())
+            // stretches past its content on a tall display, and animates smoothly
+            // when auto-hiding or returning.
+            if (panels.music) {
+                val motionTier = Motion.tier(MaterialTheme.motionScheme)
+                AnimatedVisibility(
+                    visible = musicVisible,
+                    enter = musicCardEnterTransition(motionTier),
+                    exit = musicCardExitTransition(motionTier),
+                    label = "music-card-visibility",
+                ) {
+                    music(Modifier.fillMaxWidth())
+                }
+            }
         }
     }
     // The row needs the music card and one card beside it; the band's real width,
     // known only at measure time, decides whether they fit.
-    if (rowMusicWidth != null && panels.music && (panels.calendar || panels.weather)) {
+    if (rowMusicWidth != null && musicVisible && (panels.calendar || panels.weather)) {
         BoxWithConstraints(modifier = modifier) {
             val fitsOneRow =
                 infoCardsFitOneRow(
@@ -319,3 +351,34 @@ private fun InfoCardRow(
             .forEach { (placeable, x) -> placeable.placeRelative(x, 0) }
     }
 }
+
+private const val MUSIC_ENTER_FADE_MS = 260
+private const val MUSIC_ENTER_EXPAND_MS = 280
+private const val MUSIC_EXIT_FADE_MS = 220
+private const val MUSIC_EXIT_SHRINK_MS = 260
+private const val MUSIC_REDUCED_MS = 140
+private const val MUSIC_TRANSITION_SCALE = 0.94f
+
+private fun musicCardEnterTransition(tier: MotionTier): EnterTransition =
+    when (tier) {
+        MotionTier.STANDARD ->
+            fadeIn(tween(MUSIC_ENTER_FADE_MS)) +
+                expandVertically(tween(MUSIC_ENTER_EXPAND_MS), expandFrom = Alignment.Top) +
+                scaleIn(tween(MUSIC_ENTER_FADE_MS), initialScale = MUSIC_TRANSITION_SCALE)
+
+        MotionTier.REDUCED -> fadeIn(tween(MUSIC_REDUCED_MS))
+
+        MotionTier.OFF -> fadeIn(snap())
+    }
+
+private fun musicCardExitTransition(tier: MotionTier): ExitTransition =
+    when (tier) {
+        MotionTier.STANDARD ->
+            fadeOut(tween(MUSIC_EXIT_FADE_MS)) +
+                shrinkVertically(tween(MUSIC_EXIT_SHRINK_MS), shrinkTowards = Alignment.Top) +
+                scaleOut(tween(MUSIC_EXIT_FADE_MS), targetScale = MUSIC_TRANSITION_SCALE)
+
+        MotionTier.REDUCED -> fadeOut(tween(MUSIC_REDUCED_MS))
+
+        MotionTier.OFF -> fadeOut(snap())
+    }

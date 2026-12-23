@@ -1,6 +1,7 @@
 package io.github.seijikohara.femto.ui.home
 
 import androidx.compose.runtime.Immutable
+import io.github.seijikohara.femto.data.display.DEFAULT_MUSIC_AUTO_HIDE_DELAY_SEC
 import io.github.seijikohara.femto.data.display.DockPosition
 import io.github.seijikohara.femto.data.display.DockWidth
 import io.github.seijikohara.femto.data.display.DriverSide
@@ -25,6 +26,7 @@ import io.github.seijikohara.femto.ui.locale.TemperatureUnit
 internal data class DashboardSettings(
     val is24Hour: Boolean,
     val showClockSeconds: Boolean,
+    val clockShowDate: Boolean = false,
     val speedUnit: SpeedUnit,
     val temperatureUnit: TemperatureUnit,
     val map: MapConfig,
@@ -39,6 +41,7 @@ internal data class DashboardSettings(
     val musicShowArt: Boolean = true,
     // Auto-hide the music card and expanded player when audio is not actively playing.
     val musicAutoHideWhenIdle: Boolean = false,
+    val musicAutoHideDelaySeconds: Int = DEFAULT_MUSIC_AUTO_HIDE_DELAY_SEC,
     // The fullscreen choice, for the windows that open over the dashboard: the update prompt and the app drawer's
     // search view.
     val fullscreen: Boolean = false,

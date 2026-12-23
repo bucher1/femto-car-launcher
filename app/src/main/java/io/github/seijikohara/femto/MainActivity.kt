@@ -226,6 +226,7 @@ class MainActivity :
                         DashboardSettings(
                             is24Hour = resolveIs24Hour(settings.clock),
                             showClockSeconds = settings.showClockSeconds,
+                            clockShowDate = settings.clockShowDate,
                             dockPosition = settings.dockPosition,
                             dockWidth = settings.dockWidth,
                             dock = dock,
@@ -238,6 +239,7 @@ class MainActivity :
                             musicShowAlbum = settings.musicShowAlbum,
                             musicShowArt = settings.musicShowArt,
                             musicAutoHideWhenIdle = settings.musicAutoHideWhenIdle,
+                            musicAutoHideDelaySeconds = settings.musicAutoHideDelaySeconds,
                             glass = settings.toGlassConfig(),
                             fullscreen = fullscreen,
                         ),
@@ -344,4 +346,4 @@ internal const val MAIN_ACTIVITY_TAG = "MainActivity"
 // Upper bound on how long the splash may wait for the first font resolution
 // (see the fontsReady field). Far above a disk resolve, far below a painful
 // cold start.
-private const val FONT_SPLASH_TIMEOUT_MS = 1_500L
+private const val FONT_SPLASH_TIMEOUT_MS = 400L

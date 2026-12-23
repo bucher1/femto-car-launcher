@@ -42,7 +42,7 @@ The glass settings shape the floating cards over the map.
 | **Blur radius** | Sets how strongly a card blurs the map behind it. | 0 to 40 dp | 16 dp |
 | **Glass opacity** | Sets how solid a card is. 0 % is clear glass and 100 % is an opaque card. | 0 to 100 % | 50 % |
 | **Panel border** | Draws an outline around each card. | On or off | Off |
-| **Panel shadow** | Draws a soft shadow under each card. | On or off | On |
+| **Panel shadow** | Draws a soft shadow under each card. | On or off | Off |
 | **Shadow intensity** | Sets how strong the shadow is. The row is shown only while **Panel shadow** is on. | 0 to 100 % | 40 % |
 | **Shadow size** | Sets how far the shadow spreads. The row is shown only while **Panel shadow** is on. | 0 to 24 dp | 8 dp |
 
@@ -64,12 +64,12 @@ The font picker lists **System default**, the fonts installed on the device and 
 | --- | --- | --- | --- |
 | **Display size** | Scales the whole interface: text, icons and spacing. **Medium** keeps the minimum text and touch-target sizes that [Automotive defaults and adjustments](/features/made-for-the-car/) describes. **Small** and **Compact** fit more on screen below those minimums; **Comfortable** and **Large** make everything bigger. | Small, Compact, Medium, Comfortable, Large | Medium |
 | **Orientation** | **Auto** follows the unit's own orientation. **Landscape** or **Portrait** fixes it, for a unit that reports the wrong one. | Auto, Landscape, Portrait | Auto |
-| **Driver side** | Puts the cards and the clock on the driver's side of the screen, within reach. The compass and the locate and zoom buttons move to the opposite side, and the speed readout stays centred on the part of the map the cards leave free. | Right, Left | Right |
+| **Driver side** | Puts the cards and the clock on the driver's side of the screen, within reach. The compass and the locate and zoom buttons move to the opposite side, and the speed readout stays centred on the part of the map the cards leave free. | Right, Left | Left |
 | **Fullscreen** | Hides Android's status bar and navigation bar. | On or off | On |
 | **Keep screen on** | Keeps the screen awake while the launcher is in front. | On or off | On |
 | **Dock position** | Sets the screen edge that holds the dock. At the bottom or the top the dock is a bar; at the left or the right it is a vertical rail. | Bottom, Top, Left, Right | Bottom |
 | **Dock width** | **Compact** draws a centered pill around the buttons; a bar too narrow for the pill draws extended instead. **Extended** draws a full-width bar. The row is shown only while the dock is at the bottom or the top; a rail has a fixed width. | Compact, Extended | Compact |
-| **Status icons** | Shows or hides the whole group of status icons (cellular signal, Wi-Fi, Bluetooth, GPS and battery) beside the dock buttons, where the dock has room for them. A long-press on one icon reorders or hides just that icon. This switch is also the way back once every icon is hidden. | On or off | On |
+| **Status icons** | Shows or hides the whole group of status icons (cellular signal, Wi-Fi, Bluetooth, GPS and battery) beside the dock buttons, where the dock has room for them. A long-press on one icon reorders or hides just that icon. This switch is also the way back once every icon is hidden. | On or off | Off |
 | **Reset dock** | Restores the default order and visibility of the dock buttons and of the status icons, after asking. This row is an action, not a setting. | None | Not applicable |
 | **Assistant** | Sets what the dock's microphone button opens. **System** hands off to the device's own assistant; if the device has none, the launcher's voice sheet opens instead. **Built-in** opens the launcher's own voice sheet. | System, Built-in | System |
 | **Motion** | Sets how much the interface animates. **Standard** fades and scales a little. **Reduced** fades without scaling. **Off** makes every change instant, for the weakest graphics chips. | Standard, Reduced, Off | Standard |
@@ -86,6 +86,7 @@ The **Auto** choices follow the device.
 | **Temperature** | Sets the temperature unit. **Auto** follows the device's region. | Auto, °C, °F | Auto |
 | **Clock** | Sets the clock format. **Auto** follows the device's 12-hour or 24-hour setting. | Auto, 12-hour, 24-hour | Auto |
 | **Show seconds** | Adds seconds to the clock. Off shows hours and minutes. | On or off | Off |
+| **Show date with clock** | Shows the current date below the time inside the clock panel. | On or off | Off |
 
 ## Map
 
@@ -193,12 +194,13 @@ This category exists only in nightly builds, and only while the map provider is 
 | **Calendar panel** | Shows the calendar card. | On or off | On |
 | **Date only** | Shows only the date, weekday and month on the calendar card, without the agenda. The row is shown only while **Calendar panel** is on. | On or off | Off |
 | **Visible calendars** | Opens a list of the device's calendars with a checkbox each, to choose which ones show. Without calendar access the list says so and offers a button to Android's settings. The summary reads "All calendars" or the count shown, such as "2 of 3 shown". The row is shown only while **Calendar panel** is on. | A checkbox per calendar | All calendars |
-| **Weather panel** | Shows the weather card. | On or off | On |
+| **Weather panel** | Shows the weather card. | On or off | Off |
 | **Music panel** | Shows the music card. | On or off | On |
 | **Music spectrum** | Shows a spectrum of the playing audio behind the playback controls. It uses the microphone permission: switching it on asks Android for that permission first. | On or off | Off |
 | **Album name** | Shows the album name on the music card and in the full-screen player. | On or off | On |
 | **Cover art** | Shows the album artwork on the music card and in the full-screen player. | On or off | On |
 | **Auto-hide when idle** | Hides the music card and full-screen player unless audio is actively playing, and ignores and clears last played tracks. | On or off | On |
+| **Auto-hide delay** | Sets how long the music panel stays visible after playback pauses or stops before hiding. 0 s hides immediately. | 0 to 60 s | 10 s |
 | **Video window** | Plays a video file from the device in a small window over the map. | On or off | Off |
 | **Video file** | Picks the file the video window plays, with the system file picker. The row shows the file's name or "No file picked". The row is shown only while **Video window** is on. | A file | No file picked |
 | **Hide the picture while driving** | With the switch on, the picture shows only once GPS has read the vehicle as stopped for a few seconds. It stays hidden while the vehicle moves and while there is no live GPS reading. The audio keeps playing. With the switch off, the picture always shows. Turning it off asks first, with a warning about the rules where you drive. The row is shown only while **Video window** is on. | On or off | On |

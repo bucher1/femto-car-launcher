@@ -105,7 +105,7 @@ class SettingRangesDocsTest {
             "Letter spacing" to "${em(display.fontLetterSpacingCentiEm)} em",
             "Display size" to display.uiScale.shownAs(UiScale.MEDIUM to "Medium"),
             "Orientation" to display.orientation.shownAs(OrientationSetting.AUTO to "Auto"),
-            "Driver side" to display.driverSide.shownAs(DriverSide.RIGHT to "Right"),
+            "Driver side" to display.driverSide.shownAs(DriverSide.LEFT to "Left"),
             "Fullscreen" to display.fullscreen.shownAs(FullscreenSetting.ON to "On"),
             "Keep screen on" to display.keepScreenOn.onOff,
             "Dock position" to display.dockPosition.shownAs(DockPosition.BOTTOM to "Bottom"),
@@ -116,6 +116,7 @@ class SettingRangesDocsTest {
             "Temperature" to display.temperatureUnit.shownAs(TemperatureUnitSetting.AUTO to "Auto"),
             "Clock" to display.clock.shownAs(ClockSetting.AUTO to "Auto"),
             "Show seconds" to display.showClockSeconds.onOff,
+            "Show date with clock" to display.clockShowDate.onOff,
             "Map provider" to display.mapBackend.shownAs(MapBackend.OSM to "OpenStreetMap"),
             "Rendering" to display.googleMapsRendering.shownAs(GoogleMapsRendering.AUTO to "Automatic"),
             "Map type" to display.googleMapsMapType.shownAs(GoogleMapType.ROADMAP to "Roadmap"),
@@ -154,6 +155,7 @@ class SettingRangesDocsTest {
             "Album name" to display.musicShowAlbum.onOff,
             "Cover art" to display.musicShowArt.onOff,
             "Auto-hide when idle" to display.musicAutoHideWhenIdle.onOff,
+            "Auto-hide delay" to "${display.musicAutoHideDelaySeconds} s",
         )
     }
 
@@ -178,6 +180,7 @@ class SettingRangesDocsTest {
                     "${MAX_LOCATION_INTERVAL_STEPS * LOCATION_INTERVAL_STEP_MS} ms, " +
                     "in steps of $LOCATION_INTERVAL_STEP_MS ms",
                 "Minimum distance" to "$MIN_LOCATION_MIN_DISTANCE to $MAX_LOCATION_MIN_DISTANCE m",
+                "Auto-hide delay" to "$MIN_MUSIC_AUTO_HIDE_DELAY_SECONDS to $MAX_MUSIC_AUTO_HIDE_DELAY_SECONDS s",
             )
         }
 

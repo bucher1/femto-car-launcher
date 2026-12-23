@@ -198,7 +198,15 @@ internal fun AppearanceSection(
             flagsInvalid = true,
         )
     }
-    SettingsGroup(header = stringResource(R.string.settings_subheader_glass)) {
+    SettingsExpandableGroup(
+        header = stringResource(R.string.settings_subheader_glass),
+        summary =
+            asciiStringResource(
+                R.string.settings_expandable_glass_summary,
+                uiState.display.glassBlurRadius,
+                uiState.display.glassTintScale,
+            ),
+    ) {
         item { shapes ->
             SliderRow(
                 title = stringResource(R.string.settings_group_glass_blur),
@@ -263,7 +271,15 @@ internal fun AppearanceSection(
             )
         }
     }
-    SettingsGroup(header = stringResource(R.string.settings_subheader_fonts)) {
+    SettingsExpandableGroup(
+        header = stringResource(R.string.settings_subheader_fonts),
+        summary =
+            asciiStringResource(
+                R.string.settings_expandable_fonts_summary,
+                uiState.latinFont ?: stringResource(R.string.settings_font_system),
+                uiState.display.fontBaseSizeSp,
+            ),
+    ) {
         item { shapes ->
             DrillInRow(
                 title = stringResource(R.string.settings_group_font_latin),

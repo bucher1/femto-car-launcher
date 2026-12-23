@@ -83,143 +83,9 @@ internal fun MapSection(
         // right away — MapSection owns this interception because the dialog lives
         // here.
         val google = uiState.display.mapBackend == MapBackend.GOOGLEMAPS
-        SettingsGroup {
-            item { shapes ->
-                ChoiceRow(
-                    title = stringResource(R.string.settings_map_backend),
-                    options =
-                        listOf(
-                            MapBackend.OSM to stringResource(R.string.settings_map_backend_osm),
-                            MapBackend.GOOGLEMAPS to stringResource(R.string.settings_map_backend_googlemaps),
-                        ),
-                    selected = uiState.display.mapBackend,
-                    onSelect = { backend ->
-                        onAction(SettingsAction.SetMapBackend(backend))
-                        if (backend == MapBackend.GOOGLEMAPS && uiState.display.googleMapsApiKey.isBlank()) {
-                            showGoogleKeyDialog = true
-                        }
-                    },
-                    shapes = shapes,
-                )
-            }
-            // The note explaining the rendering modes is the choice's own
-            // summary, so it stays inside the row it explains.
-            animatedItem(visible = google) { shapes ->
-                ConnectedChoiceRow(
-                    title = stringResource(R.string.settings_google_maps_rendering),
-                    options =
-                        listOf(
-                            GoogleMapsRendering.AUTO to
-                                stringResource(R.string.settings_google_maps_rendering_auto),
-                            GoogleMapsRendering.RASTER to
-                                stringResource(R.string.settings_google_maps_rendering_raster),
-                            GoogleMapsRendering.VECTOR to
-                                stringResource(R.string.settings_google_maps_rendering_vector),
-                        ),
-                    selected = uiState.display.googleMapsRendering,
-                    onSelect = { onAction(SettingsAction.SetGoogleMapsRendering(it)) },
-                    shapes = shapes,
-                    summary = stringResource(R.string.settings_google_maps_rendering_note),
-                )
-            }
-            animatedItem(visible = google) { shapes ->
-                ChoiceRow(
-                    title = stringResource(R.string.settings_google_maps_type),
-                    options =
-                        listOf(
-                            GoogleMapType.ROADMAP to stringResource(R.string.settings_google_maps_type_roadmap),
-                            GoogleMapType.SATELLITE to stringResource(R.string.settings_google_maps_type_satellite),
-                            GoogleMapType.HYBRID to stringResource(R.string.settings_google_maps_type_hybrid),
-                            GoogleMapType.TERRAIN to stringResource(R.string.settings_google_maps_type_terrain),
-                        ),
-                    selected = uiState.display.googleMapsMapType,
-                    onSelect = { onAction(SettingsAction.SetGoogleMapsMapType(it)) },
-                    shapes = shapes,
-                )
-            }
-            animatedItem(visible = google) { shapes ->
-                SwitchRow(
-                    title = stringResource(R.string.settings_google_maps_traffic),
-                    checked = uiState.display.googleMapsTraffic,
-                    onCheckedChange = { onAction(SettingsAction.SetGoogleMapsTraffic(it)) },
-                    shapes = shapes,
-                )
-            }
-            animatedItem(visible = google) { shapes ->
-                DrillInRow(
-                    title = stringResource(R.string.settings_google_maps_key),
-                    summary = googleMapsKeySummary(uiState.display.googleMapsApiKey),
-                    onClick = { showGoogleKeyDialog = true },
-                    shapes = shapes,
-                )
-            }
-            animatedItem(visible = google) { shapes ->
-                DrillInRow(
-                    title = stringResource(R.string.settings_google_maps_map_id),
-                    summary = googleMapsMapIdSummary(uiState.display.googleMapsMapId),
-                    onClick = { showGoogleMapIdDialog = true },
-                    shapes = shapes,
-                )
-            }
-            // The key hint says in-vehicle use is subject to these terms; the
-            // row makes them readable before a billing account is attached,
-            // rather than leaving the reader to search for them.
-            animatedItem(visible = google) { shapes ->
-                ActionRow(
-                    title = stringResource(R.string.settings_google_maps_terms),
-                    onClick = { onOpenDocument(SettingsDocument.GOOGLE_MAPS_PLATFORM_TERMS) },
-                    shapes = shapes,
-                    summary = stringResource(R.string.settings_google_maps_terms_summary),
-                )
-            }
-        }
-        // A note on the whole Google Maps group, so it sits under the group
-        // rather than inside one of its rows.
-        AnimatedVisibility(visible = google) {
-            SettingsGroupNote(text = stringResource(R.string.settings_map_scheme_osm_only_note))
-        }
-        AnimatedVisibility(visible = uiState.display.mapBackend == MapBackend.OSM) {
-            SettingsGroup(header = stringResource(R.string.settings_subheader_map_rendering)) {
-                item { shapes ->
-                    SwitchRow(
-                        title = stringResource(R.string.settings_group_map_3d),
-                        checked = uiState.display.map3dBuildings,
-                        onCheckedChange = { onAction(SettingsAction.SetMap3dBuildings(it)) },
-                        shapes = shapes,
-                    )
-                }
-                item { shapes ->
-                    SwitchRow(
-                        title = stringResource(R.string.settings_group_map_terrain),
-                        checked = uiState.display.mapTerrain,
-                        onCheckedChange = { onAction(SettingsAction.SetMapTerrain(it)) },
-                        shapes = shapes,
-                        summary = stringResource(R.string.settings_map_terrain_desc),
-                    )
-                }
-                // The keyless default is a volunteer service with no availability
-                // commitment; a self-hosted mirror must be reachable without a new
-                // build, so the host is a setting rather than only a build field.
-                item { shapes ->
-                    DrillInRow(
-                        title = stringResource(R.string.settings_map_tile_host),
-                        summary = mapTileHostSummary(uiState.display.mapTileHost),
-                        onClick = { showTileHostDialog = true },
-                        shapes = shapes,
-                    )
-                }
-                // Saved regions are OpenStreetMap data, so the row sits with the
-                // OpenStreetMap rows, and only in a build that carries the sheet.
-                if (uiState.offlineRegionsAvailable) {
-                    item(key = OFFLINE_REGIONS_ROW_KEY) { shapes ->
-                        DrillInRow(
-                            title = stringResource(R.string.settings_map_offline_regions),
-                            summary = stringResource(R.string.settings_map_offline_regions_summary),
-                            onClick = onOpenOfflineRegions,
-                            shapes = shapes,
-                        )
-                    }
-                }
+        val osm = uiState.display.mapBackend == MapBackend.OSM
+        AnimatedVisibility(visible = osm) {
+            SettingsGroup(header = stringResource(R.string.settings_map_cache_header)) {
                 item(key = MAP_CACHE_BAHRAIN_ROW_KEY) { shapes ->
                     val activeHost = uiState.display.mapTileHost.ifBlank { BuildConfig.MAP_TILE_HOST }
                     val cachingBahrain = cacheState.cachingTarget == MapCacheTarget.BAHRAIN
@@ -229,7 +95,12 @@ internal fun MapSection(
                             mapCacheRowSummary(
                                 cacheState = cacheState,
                                 target = MapCacheTarget.BAHRAIN,
-                                idleSummary = stringResource(R.string.settings_map_cache_bahrain_summary),
+                                idleSummary =
+                                    if (cacheState.bahrainCached) {
+                                        stringResource(R.string.settings_map_cache_auto_updated)
+                                    } else {
+                                        stringResource(R.string.settings_map_cache_bahrain_summary)
+                                    },
                                 targetLabel = stringResource(R.string.settings_map_cache_bahrain_label),
                             ),
                         onClick = {
@@ -298,25 +169,125 @@ internal fun MapSection(
                         )
                     }
                 }
-                // Routing data is OpenStreetMap data too, and routes run on this
-                // backend only; the row shows only where routing is offered.
-                uiState.routingData?.let { routing ->
-                    item(key = ROUTING_DATA_ROW_KEY) { shapes ->
-                        DrillInRow(
-                            title = stringResource(R.string.settings_map_routing_data),
-                            summary = routingDataSummary(routing),
-                            onClick = onOpenRoutingData,
-                            shapes = shapes,
-                        )
-                    }
-                }
             }
         }
-        SettingsGroup(header = stringResource(R.string.settings_subheader_map_camera)) {
+        SettingsGroup {
+            item { shapes ->
+                ChoiceRow(
+                    title = stringResource(R.string.settings_map_backend),
+                    options =
+                        listOf(
+                            MapBackend.OSM to stringResource(R.string.settings_map_backend_osm),
+                            MapBackend.GOOGLEMAPS to stringResource(R.string.settings_map_backend_googlemaps),
+                        ),
+                    selected = uiState.display.mapBackend,
+                    onSelect = { backend ->
+                        onAction(SettingsAction.SetMapBackend(backend))
+                        if (backend == MapBackend.GOOGLEMAPS && uiState.display.googleMapsApiKey.isBlank()) {
+                            showGoogleKeyDialog = true
+                        }
+                    },
+                    shapes = shapes,
+                )
+            }
+            animatedItem(visible = google) { shapes ->
+                ConnectedChoiceRow(
+                    title = stringResource(R.string.settings_google_maps_rendering),
+                    options =
+                        listOf(
+                            GoogleMapsRendering.AUTO to
+                                stringResource(R.string.settings_google_maps_rendering_auto),
+                            GoogleMapsRendering.RASTER to
+                                stringResource(R.string.settings_google_maps_rendering_raster),
+                            GoogleMapsRendering.VECTOR to
+                                stringResource(R.string.settings_google_maps_rendering_vector),
+                        ),
+                    selected = uiState.display.googleMapsRendering,
+                    onSelect = { onAction(SettingsAction.SetGoogleMapsRendering(it)) },
+                    shapes = shapes,
+                    summary = stringResource(R.string.settings_google_maps_rendering_note),
+                )
+            }
+            animatedItem(visible = google) { shapes ->
+                ChoiceRow(
+                    title = stringResource(R.string.settings_google_maps_type),
+                    options =
+                        listOf(
+                            GoogleMapType.ROADMAP to stringResource(R.string.settings_google_maps_type_roadmap),
+                            GoogleMapType.SATELLITE to stringResource(R.string.settings_google_maps_type_satellite),
+                            GoogleMapType.HYBRID to stringResource(R.string.settings_google_maps_type_hybrid),
+                            GoogleMapType.TERRAIN to stringResource(R.string.settings_google_maps_type_terrain),
+                        ),
+                    selected = uiState.display.googleMapsMapType,
+                    onSelect = { onAction(SettingsAction.SetGoogleMapsMapType(it)) },
+                    shapes = shapes,
+                )
+            }
+            animatedItem(visible = google) { shapes ->
+                SwitchRow(
+                    title = stringResource(R.string.settings_google_maps_traffic),
+                    checked = uiState.display.googleMapsTraffic,
+                    onCheckedChange = { onAction(SettingsAction.SetGoogleMapsTraffic(it)) },
+                    shapes = shapes,
+                )
+            }
+            animatedItem(visible = google) { shapes ->
+                DrillInRow(
+                    title = stringResource(R.string.settings_google_maps_key),
+                    summary = googleMapsKeySummary(uiState.display.googleMapsApiKey),
+                    onClick = { showGoogleKeyDialog = true },
+                    shapes = shapes,
+                )
+            }
+            animatedItem(visible = google) { shapes ->
+                DrillInRow(
+                    title = stringResource(R.string.settings_google_maps_map_id),
+                    summary = googleMapsMapIdSummary(uiState.display.googleMapsMapId),
+                    onClick = { showGoogleMapIdDialog = true },
+                    shapes = shapes,
+                )
+            }
+            animatedItem(visible = google) { shapes ->
+                ActionRow(
+                    title = stringResource(R.string.settings_google_maps_terms),
+                    onClick = { onOpenDocument(SettingsDocument.GOOGLE_MAPS_PLATFORM_TERMS) },
+                    shapes = shapes,
+                    summary = stringResource(R.string.settings_google_maps_terms_summary),
+                )
+            }
+            animatedItem(visible = osm) { shapes ->
+                SwitchRow(
+                    title = stringResource(R.string.settings_group_map_3d),
+                    checked = uiState.display.map3dBuildings,
+                    onCheckedChange = { onAction(SettingsAction.SetMap3dBuildings(it)) },
+                    shapes = shapes,
+                )
+            }
+            animatedItem(visible = osm) { shapes ->
+                SwitchRow(
+                    title = stringResource(R.string.settings_group_map_terrain),
+                    checked = uiState.display.mapTerrain,
+                    onCheckedChange = { onAction(SettingsAction.SetMapTerrain(it)) },
+                    shapes = shapes,
+                    summary = stringResource(R.string.settings_map_terrain_desc),
+                )
+            }
+        }
+        AnimatedVisibility(visible = google) {
+            SettingsGroupNote(text = stringResource(R.string.settings_map_scheme_osm_only_note))
+        }
+        SettingsExpandableGroup(
+            header = stringResource(R.string.settings_map_camera_advanced),
+            summary =
+                asciiStringResource(
+                    R.string.settings_expandable_camera_summary,
+                    uiState.display.mapTiltDeg,
+                    uiState.display.mapZoom,
+                ),
+        ) {
             item { shapes ->
                 SliderRow(
                     title = stringResource(R.string.settings_group_map_tilt),
-                    // A reading with its degree sign, written the same in every language (as on the dashboard).
                     valueLabel = uiState.display.mapTiltDeg.asReading("°"),
                     value = uiState.display.mapTiltDeg,
                     range = MIN_MAP_TILT..MAX_MAP_TILT,
@@ -355,6 +326,36 @@ internal fun MapSection(
                     onValueChange = { onAction(SettingsAction.SetMapMarkerPos(it)) },
                     shapes = shapes,
                 )
+            }
+            animatedItem(visible = osm) { shapes ->
+                DrillInRow(
+                    title = stringResource(R.string.settings_map_tile_host),
+                    summary = mapTileHostSummary(uiState.display.mapTileHost),
+                    onClick = { showTileHostDialog = true },
+                    shapes = shapes,
+                )
+            }
+            if (osm && uiState.offlineRegionsAvailable) {
+                item(key = OFFLINE_REGIONS_ROW_KEY) { shapes ->
+                    DrillInRow(
+                        title = stringResource(R.string.settings_map_offline_regions),
+                        summary = stringResource(R.string.settings_map_offline_regions_summary),
+                        onClick = onOpenOfflineRegions,
+                        shapes = shapes,
+                    )
+                }
+            }
+            if (osm) {
+                uiState.routingData?.let { routing ->
+                    item(key = ROUTING_DATA_ROW_KEY) { shapes ->
+                        DrillInRow(
+                            title = stringResource(R.string.settings_map_routing_data),
+                            summary = routingDataSummary(routing),
+                            onClick = onOpenRoutingData,
+                            shapes = shapes,
+                        )
+                    }
+                }
             }
         }
     }
@@ -451,6 +452,10 @@ private fun mapCacheRowSummary(
     when {
         cacheState.cachingTarget == target -> {
             stringResource(R.string.settings_map_cache_progress, targetLabel, cacheState.completed, cacheState.total)
+        }
+
+        cacheState.autoUpdating -> {
+            stringResource(R.string.settings_map_cache_auto_updating)
         }
 
         cacheState.lastError != null -> {

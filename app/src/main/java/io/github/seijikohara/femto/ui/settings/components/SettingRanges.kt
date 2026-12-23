@@ -34,4 +34,7 @@ internal object SettingRanges {
     const val MAX_LOCATION_INTERVAL_STEPS = 8
     const val MIN_LOCATION_MIN_DISTANCE = 0
     const val MAX_LOCATION_MIN_DISTANCE = 25
+
+    const val MIN_MUSIC_AUTO_HIDE_DELAY = 0
+    const val MAX_MUSIC_AUTO_HIDE_DELAY = 60
 }

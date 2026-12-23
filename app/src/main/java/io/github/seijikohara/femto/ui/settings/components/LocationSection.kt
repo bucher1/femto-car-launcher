@@ -43,7 +43,58 @@ internal fun LocationSection(
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(GPX_EXPORT_MIME_TYPE)) { uri ->
             uri?.let { onAction(SettingsAction.ExportTrackLog(it)) }
         }
-    SettingsGroup {
+    val qualityLabel =
+        when (uiState.location.quality) {
+            LocationQualitySetting.HIGH_ACCURACY -> stringResource(R.string.settings_location_quality_high)
+            LocationQualitySetting.BALANCED -> stringResource(R.string.settings_location_quality_balanced)
+            LocationQualitySetting.LOW_POWER -> stringResource(R.string.settings_location_quality_low)
+        }
+    SettingsGroup(header = stringResource(R.string.settings_location_trips_header)) {
+        item { shapes ->
+            SwitchRow(
+                title = stringResource(R.string.settings_group_background_ranging),
+                checked = uiState.location.backgroundRangingEnabled,
+                onCheckedChange = { onAction(SettingsAction.SetBackgroundRanging(it)) },
+                shapes = shapes,
+                summary = stringResource(R.string.settings_background_ranging_desc),
+            )
+        }
+        item { shapes ->
+            ChoiceRow(
+                title = stringResource(R.string.settings_group_trip_auto_reset),
+                options =
+                    listOf(
+                        TripAutoResetSetting.OFF to stringResource(R.string.settings_trip_auto_reset_off),
+                        TripAutoResetSetting.MINUTES_30 to stringResource(R.string.settings_trip_auto_reset_30m),
+                        TripAutoResetSetting.HOURS_1 to stringResource(R.string.settings_trip_auto_reset_1h),
+                        TripAutoResetSetting.HOURS_2 to stringResource(R.string.settings_trip_auto_reset_2h),
+                        TripAutoResetSetting.HOURS_4 to stringResource(R.string.settings_trip_auto_reset_4h),
+                        TripAutoResetSetting.HOURS_12 to stringResource(R.string.settings_trip_auto_reset_12h),
+                    ),
+                selected = uiState.location.tripAutoReset,
+                onSelect = { onAction(SettingsAction.SetTripAutoReset(it)) },
+                shapes = shapes,
+            )
+        }
+        item { shapes ->
+            SwitchRow(
+                title = stringResource(R.string.settings_group_track_recording),
+                checked = uiState.location.trackRecordingEnabled,
+                onCheckedChange = { onAction(SettingsAction.SetTrackRecording(it)) },
+                shapes = shapes,
+                summary = stringResource(R.string.settings_track_recording_desc),
+            )
+        }
+    }
+    SettingsExpandableGroup(
+        header = stringResource(R.string.settings_location_gps_advanced),
+        summary =
+            asciiStringResource(
+                R.string.settings_expandable_location_summary,
+                qualityLabel,
+                uiState.location.intervalMillis,
+            ),
+    ) {
         item { shapes ->
             ChoiceRow(
                 title = stringResource(R.string.settings_group_location_quality),
@@ -61,8 +112,6 @@ internal fun LocationSection(
                 shapes = shapes,
             )
         }
-        // The slider works in 250 ms steps so the knob lands on round values;
-        // the persisted value stays in milliseconds.
         item { shapes ->
             SliderRow(
                 title = stringResource(R.string.settings_group_location_interval),
@@ -91,43 +140,6 @@ internal fun LocationSection(
             )
         }
         item { shapes ->
-            SwitchRow(
-                title = stringResource(R.string.settings_group_background_ranging),
-                checked = uiState.location.backgroundRangingEnabled,
-                onCheckedChange = { onAction(SettingsAction.SetBackgroundRanging(it)) },
-                shapes = shapes,
-                summary = stringResource(R.string.settings_background_ranging_desc),
-            )
-        }
-        // The trip meter's parked-gap rule (TripAutoResetSetting's KDoc has the
-        // rationale); "Never" keeps one trip until the user taps Reset.
-        item { shapes ->
-            ChoiceRow(
-                title = stringResource(R.string.settings_group_trip_auto_reset),
-                options =
-                    listOf(
-                        TripAutoResetSetting.OFF to stringResource(R.string.settings_trip_auto_reset_off),
-                        TripAutoResetSetting.MINUTES_30 to stringResource(R.string.settings_trip_auto_reset_30m),
-                        TripAutoResetSetting.HOURS_1 to stringResource(R.string.settings_trip_auto_reset_1h),
-                        TripAutoResetSetting.HOURS_2 to stringResource(R.string.settings_trip_auto_reset_2h),
-                        TripAutoResetSetting.HOURS_4 to stringResource(R.string.settings_trip_auto_reset_4h),
-                        TripAutoResetSetting.HOURS_12 to stringResource(R.string.settings_trip_auto_reset_12h),
-                    ),
-                selected = uiState.location.tripAutoReset,
-                onSelect = { onAction(SettingsAction.SetTripAutoReset(it)) },
-                shapes = shapes,
-            )
-        }
-        item { shapes ->
-            SwitchRow(
-                title = stringResource(R.string.settings_group_track_recording),
-                checked = uiState.location.trackRecordingEnabled,
-                onCheckedChange = { onAction(SettingsAction.SetTrackRecording(it)) },
-                shapes = shapes,
-                summary = stringResource(R.string.settings_track_recording_desc),
-            )
-        }
-        item { shapes ->
             ChoiceRow(
                 title = stringResource(R.string.settings_group_track_retention),
                 options =
@@ -148,8 +160,6 @@ internal fun LocationSection(
                 onClick = { exportLauncher.launch(GPX_EXPORT_SUGGESTED_NAME) },
                 shapes = shapes,
                 summary = trackExportSummary(uiState.trackExport),
-                // The summary doubles as a status line (Exporting… / Exported N / failed);
-                // announce its changes so TalkBack users learn the export's outcome.
                 summaryLiveRegion = uiState.trackExport != TrackExportState.Idle,
             )
         }

@@ -35,7 +35,7 @@ internal val BahrainBounds =
 
 internal const val DEFAULT_CACHE_MIN_ZOOM = 0
 internal const val DEFAULT_CACHE_MAX_ZOOM = 14
-internal const val DEFAULT_NE2SR_MAX_ZOOM = 5
+internal const val DEFAULT_NE2SR_MAX_ZOOM = 6
 private const val EARTH_KM_PER_DEGREE_LAT = 111.32
 private const val DEFAULT_AREA_RADIUS_KM = 20.0
 

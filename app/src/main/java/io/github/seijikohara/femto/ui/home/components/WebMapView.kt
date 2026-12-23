@@ -283,6 +283,14 @@ internal fun WebMapView(
         wasOnline[0] = online
     }
 
+    // Silently check for newer OpenFreeMap planet builds when online and auto-update cached regions.
+    val autoUpdateHost = tileHosts.firstOrNull()
+    LaunchedEffect(online, mapConfig.backend, autoUpdateHost) {
+        if (online && mapConfig.backend == MapBackend.OSM && !autoUpdateHost.isNullOrBlank()) {
+            OfflineMapCacheManager.get(context).autoUpdateIfNeeded(autoUpdateHost)
+        }
+    }
+
     // Flips true once the page's script has run (onPageFinished) so the JS bridge
     // functions exist. The state-pushing effects below gate + key on it, so the
     // current camera / style / feature state is (re)applied as soon as the page is

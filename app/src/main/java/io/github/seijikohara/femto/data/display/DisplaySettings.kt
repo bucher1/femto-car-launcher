@@ -155,7 +155,7 @@ internal const val DEFAULT_MAP_MARKER_POS = 70
 internal const val DEFAULT_GLASS_BLUR_DP = 16
 internal const val DEFAULT_GLASS_TINT_SCALE = 50
 internal const val DEFAULT_GLASS_SHOW_BORDER = false
-internal const val DEFAULT_GLASS_SHADOW_ENABLED = true
+internal const val DEFAULT_GLASS_SHADOW_ENABLED = false
 internal const val DEFAULT_GLASS_SHADOW_INTENSITY = 40
 internal const val DEFAULT_GLASS_SHADOW_SIZE_DP = 8
 
@@ -170,6 +170,11 @@ internal const val DEFAULT_GLASS_SHADOW_SIZE_DP = 8
 internal const val DEFAULT_FONT_BASE_SIZE_SP = 16
 internal const val DEFAULT_FONT_WEIGHT_STEP = 0
 internal const val DEFAULT_FONT_LETTER_SPACING_CENTI_EM = 0
+
+// Default inactivity delay (seconds) before the music panel auto-hides after playback pauses or stops.
+internal const val DEFAULT_MUSIC_AUTO_HIDE_DELAY_SEC = 10
+internal const val MIN_MUSIC_AUTO_HIDE_DELAY_SEC = 0
+internal const val MAX_MUSIC_AUTO_HIDE_DELAY_SEC = 60
 
 /**
  * User display settings that override the locale / system defaults. Every value
@@ -189,6 +194,7 @@ internal data class DisplaySettings(
     // per-minute); when true the overlay shows the full HH:mm:ss readout and ticks
     // per-second.
     val showClockSeconds: Boolean,
+    val clockShowDate: Boolean,
     val fullscreen: FullscreenSetting,
     // Which screen edge hosts the dashboard dock; BOTTOM is the classic dock.
     val dockPosition: DockPosition,
@@ -273,6 +279,7 @@ internal data class DisplaySettings(
     // Whether the music card (and expanded player) auto-hide unless audio is
     // actively playing, and ignore/clear last played tracks for passenger privacy.
     val musicAutoHideWhenIdle: Boolean,
+    val musicAutoHideDelaySeconds: Int,
     // Map backend: OSM (MapLibre + OpenFreeMap, free) or GOOGLEMAPS (requires a
     // user-supplied API key).
     val mapBackend: MapBackend,
@@ -320,10 +327,11 @@ internal data class DisplaySettings(
                 temperatureUnit = TemperatureUnitSetting.AUTO,
                 clock = ClockSetting.AUTO,
                 showClockSeconds = false,
+                clockShowDate = false,
                 fullscreen = FullscreenSetting.ON,
                 dockPosition = DockPosition.BOTTOM,
                 dockWidth = DockWidth.COMPACT,
-                driverSide = DriverSide.RIGHT,
+                driverSide = DriverSide.LEFT,
                 motionTier = MotionTier.STANDARD,
                 orientation = OrientationSetting.AUTO,
                 keepScreenOn = true,
@@ -347,13 +355,14 @@ internal data class DisplaySettings(
                 fontWeightStep = DEFAULT_FONT_WEIGHT_STEP,
                 fontLetterSpacingCentiEm = DEFAULT_FONT_LETTER_SPACING_CENTI_EM,
                 showCalendar = true,
-                showWeather = true,
+                showWeather = false,
                 showMusic = true,
                 calendarDateOnly = false,
                 musicSpectrum = false,
                 musicShowAlbum = true,
                 musicShowArt = true,
                 musicAutoHideWhenIdle = true,
+                musicAutoHideDelaySeconds = DEFAULT_MUSIC_AUTO_HIDE_DELAY_SEC,
                 mapBackend = MapBackend.OSM,
                 googleMapsApiKey = "",
                 googleMapsMapId = "",

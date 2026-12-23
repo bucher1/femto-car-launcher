@@ -1,22 +1,32 @@
 package io.github.seijikohara.femto.ui.home.components
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
 import io.github.seijikohara.femto.ui.common.GlassConfig
@@ -30,7 +40,9 @@ import io.github.seijikohara.femto.ui.theme.singleLineBox
 import io.github.seijikohara.femto.ui.theme.unitLabel
 import kotlinx.coroutines.delay
 import java.time.Clock
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -42,45 +54,71 @@ private val ClockFormatter24 = DateTimeFormatter.ofPattern("HH:mm:ss")
 private val ClockFormatter24NoSeconds = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
- * Glass time overlay; the dashboard places it (`DashboardOverlays`). Time
- * only — the date lives in [CalendarCard].
+ * Glass time overlay; the dashboard places it (`DashboardOverlays`). Optionally
+ * shows the current date below the time when [showDate] is enabled.
  *
- * The overlay self-times with a local [produceState] loop so the recomposition
- * is scoped to this `Text` alone. The shared minute-resolution `ClockTick`
- * deliberately stays out of this path: a per-second tick there would re-query
- * the calendar every second. When [showSeconds] is off the loop ticks once per
- * minute instead of once per second, so a minute-resolution clock costs nothing.
- *
- * The 12-hour form reads as every other time on the dashboard does, in the
- * locale's pattern with no leading zero ("1:17 PM", "午後1:17"), with the
- * meridiem word drawn as a dimmed [UnitSuffix] on the digits' baseline, before
- * or after them as the locale puts it. The digits keep the hero style and their
- * line box, so they stay on the hero row's line; the word is small enough to sit
- * inside that line. The digits and the word reserve the width of their widest
- * form ([MeridiemReserve]), so the card does not change width as the hour goes
- * from 9 to 10 or the word from AM to PM.
+ * The overlay self-times with a local [produceState] loop AND subscribes to
+ * system time broadcasts (`ACTION_TIME_TICK`, `ACTION_TIME_CHANGED`,
+ * `ACTION_TIMEZONE_CHANGED`) so head units that cold-boot with a stale RTC
+ * jump immediately to the real time once NTP/cellular/GPS sync lands.
  */
 @Composable
 internal fun ClockOverlay(
     modifier: Modifier = Modifier,
     is24Hour: Boolean = true,
     showSeconds: Boolean = true,
+    showDate: Boolean = false,
     hazeState: HazeState = rememberHazeState(),
     glassConfig: GlassConfig = GlassConfig(),
     clock: Clock = Clock.systemDefaultZone(),
 ) {
-    val now by produceState(initialValue = LocalTime.now(clock), showSeconds) {
+    val context = LocalContext.current
+    var timeSyncNonce by remember { mutableIntStateOf(0) }
+    DisposableEffect(context) {
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    receiverContext: Context?,
+                    intent: Intent?,
+                ) {
+                    timeSyncNonce++
+                }
+            }
+        val filter =
+            IntentFilter().apply {
+                addAction(Intent.ACTION_TIME_TICK)
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            }
+        val registered =
+            runCatching {
+                ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            }.isSuccess
+        onDispose {
+            if (registered) runCatching { context.unregisterReceiver(receiver) }
+        }
+    }
+    val nowDateTime by produceState(
+        initialValue = ZonedDateTime.now(clock),
+        showSeconds,
+        clock,
+        timeSyncNonce,
+    ) {
         while (true) {
-            value = LocalTime.now(clock)
+            value = ZonedDateTime.now(clock)
             val nowMs = clock.millis()
-            // Align the next tick to the upcoming second boundary, or the upcoming
-            // minute boundary when seconds are hidden (no needless 60x/min wake-ups).
-            val delayMs = if (showSeconds) 1000L - nowMs % 1000 else 60_000L - nowMs % 60_000
+            // Align the next tick to the upcoming second or minute boundary.
+            // floorMod + coerceIn guarantees a stale or jumping RTC never stalls delay().
+            val periodMs = if (showSeconds) 1_000L else 60_000L
+            val delayMs = (periodMs - Math.floorMod(nowMs, periodMs)).coerceIn(100L, periodMs)
             delay(delayMs)
         }
     }
+    val now = nowDateTime.toLocalTime()
+    val today: LocalDate = nowDateTime.toLocalDate()
     val locale = LocalLocale.current.platformLocale
     val reserve = remember(locale, showSeconds) { MeridiemReserve.of(showSeconds, locale) }
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, MMM d", locale) }
     // Key the fade on the DISPLAYED text, not the raw LocalTime: it changes once
     // per second (or per minute when seconds are hidden), so the glass frame stays
     // put while only the time text dissolves on each tick — never a per-frame thrash.
@@ -96,6 +134,7 @@ internal fun ClockOverlay(
                     meridiemTime(now, showSeconds, locale)
                 },
             reserve = reserve,
+            dateText = if (showDate) today.format(dateFormatter) else null,
         )
     Motion.ContentCrossfade(
         targetState = face,
@@ -120,15 +159,28 @@ internal fun ClockOverlay(
         // ink on the same line as the calendar day and weather temperature
         // (the shared hero-row contract; see CalendarCard.Head / WeatherCard.Head).
         val style = MaterialTheme.typography.dashboardHeroNumber()
-        if (shown.is24Hour) {
-            Text(
-                text = shown.time.digits,
-                style = style,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.singleLineBox(style),
-            )
-        } else {
-            MeridiemClockFace(face = shown.time, reserve = shown.reserve, style = style)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            if (shown.is24Hour) {
+                Text(
+                    text = shown.time.digits,
+                    style = style,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.singleLineBox(style),
+                )
+            } else {
+                MeridiemClockFace(face = shown.time, reserve = shown.reserve, style = style)
+            }
+            shown.dateText?.let { date ->
+                Text(
+                    text = date,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -217,6 +269,7 @@ private data class ClockFace(
     val is24Hour: Boolean,
     val time: MeridiemTime,
     val reserve: MeridiemReserve,
+    val dateText: String?,
 )
 
 /**
