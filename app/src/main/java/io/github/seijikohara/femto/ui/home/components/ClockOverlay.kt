@@ -95,7 +95,13 @@ internal fun ClockOverlay(
                 ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
             }.isSuccess
         onDispose {
-            if (registered) runCatching { context.unregisterReceiver(receiver) }
+            if (registered) {
+                try {
+                    context.unregisterReceiver(receiver)
+                } catch (_: IllegalArgumentException) {
+                    // Already unregistered by the platform.
+                }
+            }
         }
     }
     val nowDateTime by produceState(

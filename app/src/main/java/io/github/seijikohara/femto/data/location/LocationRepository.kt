@@ -248,7 +248,7 @@ internal class LocationRepository(
         val last = lastPersistedElapsedNanos
         if (last != Long.MIN_VALUE && nowNanos - last in 0 until PERSIST_THROTTLE_NANOS) return
         lastPersistedElapsedNanos = nowNanos
-        runCatching {
+        try {
             lastFixPrefs.edit {
                 putLong(KEY_LAT, fix.latitude.toRawBits())
                 putLong(KEY_LON, fix.longitude.toRawBits())
@@ -258,6 +258,8 @@ internal class LocationRepository(
                 putBoolean(KEY_HAS_ALTITUDE, fix.hasAltitude())
                 if (fix.hasAltitude()) putLong(KEY_ALTITUDE, fix.altitude.toRawBits())
             }
+        } catch (_: Exception) {
+            // Best-effort cache for cold boot; ignore storage errors.
         }
     }
 }
