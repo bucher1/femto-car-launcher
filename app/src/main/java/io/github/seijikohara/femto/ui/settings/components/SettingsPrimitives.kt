@@ -880,7 +880,7 @@ internal fun SettingsExpandableGroup(
         SegmentedListItem(
             onClick = { expanded = !expanded },
             shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-            colors = segmentColors(),
+            colors = settingsSegmentColors(),
             content = {
                 Text(
                     text = header,

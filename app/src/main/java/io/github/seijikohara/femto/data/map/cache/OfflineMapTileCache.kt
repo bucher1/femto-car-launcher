@@ -2,8 +2,8 @@ package io.github.seijikohara.femto.data.map.cache
 
 import android.util.Log
 import android.webkit.WebResourceResponse
-import io.github.seijikohara.femto.data.network.HttpClients
-import io.github.seijikohara.femto.data.network.femtoUserAgent
+import io.github.seijikohara.femto.data.common.HttpClients
+import io.github.seijikohara.femto.data.common.femtoUserAgent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -215,8 +215,7 @@ internal class OfflineMapTileCache(
     fun contains(url: String): Boolean = fileFor(normalizeUrl(url)).isFile
 
     /** Return true if at least one tile file exists in the cache directory. */
-    fun hasCachedTiles(): Boolean =
-        cacheDir.listFiles()?.any { it.isFile && it.name.endsWith(CACHE_FILE_EXT) } == true
+    fun hasCachedTiles(): Boolean = cacheDir.listFiles()?.any { it.isFile && it.name.endsWith(CACHE_FILE_EXT) } == true
 
     /** Return file count and total bytes on disk for cached tile files. */
     fun stats(): OfflineMapCacheStats {
@@ -343,7 +342,7 @@ internal class OfflineMapTileCache(
         tileHost: String,
         bounds: GeoBounds,
         minZoom: Int = 0,
-        maxZoom: Int = DEFAULT_PREFETCH_MAX_ZOOM,
+        maxZoom: Int = DEFAULT_CACHE_MAX_ZOOM,
         remotePlanet: RemotePlanetInfo? = null,
         onProgress: (OfflineMapPrefetchProgress) -> Unit = {},
     ): Pair<OfflineMapPrefetchProgress, String?> =
@@ -450,7 +449,11 @@ internal class OfflineMapTileCache(
                 if (response.code !in 200..299) return@use null
                 val body = response.body.bytes()
                 val mime =
-                    response.header("Content-Type")?.substringBefore(';')?.trim()?.ifBlank { null }
+                    response
+                        .header("Content-Type")
+                        ?.substringBefore(';')
+                        ?.trim()
+                        ?.ifBlank { null }
                         ?: inferMimeType(url)
                 CachedMapResource(body = body, mimeType = mime)
             }
@@ -539,7 +542,11 @@ private fun sha256Hex(input: String): String {
 internal fun parseTileTemplate(tileJsonBytes: ByteArray): String? =
     try {
         val root = Json.parseToJsonElement(tileJsonBytes.decodeToString()).jsonObject
-        root["tiles"]?.jsonArray?.firstOrNull()?.jsonPrimitive?.content
+        root["tiles"]
+            ?.jsonArray
+            ?.firstOrNull()
+            ?.jsonPrimitive
+            ?.content
     } catch (_: Exception) {
         null
     }

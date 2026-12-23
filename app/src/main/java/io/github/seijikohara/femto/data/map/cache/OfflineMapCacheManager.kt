@@ -83,7 +83,7 @@ internal class OfflineMapCacheManager private constructor(
         tileHost: String,
         lat: Double,
         lon: Double,
-        radiusKm: Double = DEFAULT_CURRENT_AREA_RADIUS_KM,
+        radiusKm: Double = DEFAULT_AREA_RADIUS_KM,
     ) {
         startPrefetch(
             tileHost = tileHost,
@@ -260,5 +260,9 @@ internal class OfflineMapCacheManager private constructor(
             }
     }
 
-    companion object : ProcessSingleton<OfflineMapCacheManager>(::OfflineMapCacheManager)
+    companion object {
+        private val holder = ProcessSingleton(::OfflineMapCacheManager)
+
+        fun get(context: Context): OfflineMapCacheManager = holder.get(context)
+    }
 }

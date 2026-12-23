@@ -361,24 +361,34 @@ private const val MUSIC_TRANSITION_SCALE = 0.94f
 
 private fun musicCardEnterTransition(tier: MotionTier): EnterTransition =
     when (tier) {
-        MotionTier.STANDARD ->
+        MotionTier.STANDARD -> {
             fadeIn(tween(MUSIC_ENTER_FADE_MS)) +
                 expandVertically(tween(MUSIC_ENTER_EXPAND_MS), expandFrom = Alignment.Top) +
                 scaleIn(tween(MUSIC_ENTER_FADE_MS), initialScale = MUSIC_TRANSITION_SCALE)
+        }
 
-        MotionTier.REDUCED -> fadeIn(tween(MUSIC_REDUCED_MS))
+        MotionTier.REDUCED -> {
+            fadeIn(tween(MUSIC_REDUCED_MS))
+        }
 
-        MotionTier.OFF -> fadeIn(snap())
+        MotionTier.OFF -> {
+            fadeIn(snap())
+        }
     }
 
 private fun musicCardExitTransition(tier: MotionTier): ExitTransition =
     when (tier) {
-        MotionTier.STANDARD ->
+        MotionTier.STANDARD -> {
             fadeOut(tween(MUSIC_EXIT_FADE_MS)) +
                 shrinkVertically(tween(MUSIC_EXIT_SHRINK_MS), shrinkTowards = Alignment.Top) +
                 scaleOut(tween(MUSIC_EXIT_FADE_MS), targetScale = MUSIC_TRANSITION_SCALE)
+        }
 
-        MotionTier.REDUCED -> fadeOut(tween(MUSIC_REDUCED_MS))
+        MotionTier.REDUCED -> {
+            fadeOut(tween(MUSIC_REDUCED_MS))
+        }
 
-        MotionTier.OFF -> fadeOut(snap())
+        MotionTier.OFF -> {
+            fadeOut(snap())
+        }
     }
