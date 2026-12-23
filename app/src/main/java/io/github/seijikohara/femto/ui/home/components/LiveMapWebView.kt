@@ -14,6 +14,7 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import io.github.seijikohara.femto.data.common.femtoUserAgent
 import io.github.seijikohara.femto.data.display.MapBackend
+import io.github.seijikohara.femto.data.map.cache.OfflineMapTileCache
 
 // The live map's WebView for one page, and the only way one is built, so
 // every page, a rebuilt one included, gets the same layer and settings.
@@ -72,6 +73,9 @@ internal class LiveMapWebViewClient(
     private val assetLoader: WebViewAssetLoader,
     private val onPageLoaded: () -> Unit,
     private val onRendererDeath: (view: WebView, crashed: Boolean) -> Unit,
+    private val tileCache: OfflineMapTileCache? = null,
+    private val allowedTileHosts: Set<String> = emptySet(),
+    private val isOnline: () -> Boolean = { true },
 ) : WebViewClientCompat() {
     // A tap on an attribution link (MapLibre's control under a custom style,
     // or Google's in-page credits) must not navigate this WebView off the map
@@ -97,7 +101,15 @@ internal class LiveMapWebViewClient(
     override fun shouldInterceptRequest(
         view: WebView,
         request: WebResourceRequest,
-    ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
+    ): WebResourceResponse? =
+        assetLoader.shouldInterceptRequest(request.url)
+            ?: tileCache
+                ?.takeIf { request.method.equals("GET", ignoreCase = true) }
+                ?.interceptOrNull(
+                    url = request.url.toString(),
+                    allowedHosts = allowedTileHosts,
+                    online = isOnline(),
+                )
 
     override fun onPageFinished(
         view: WebView,

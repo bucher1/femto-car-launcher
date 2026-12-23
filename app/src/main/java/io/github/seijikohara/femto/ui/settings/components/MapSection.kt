@@ -3,12 +3,16 @@ package io.github.seijikohara.femto.ui.settings.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.seijikohara.femto.BuildConfig
 import io.github.seijikohara.femto.R
 import io.github.seijikohara.femto.data.display.GoogleMapType
@@ -16,6 +20,10 @@ import io.github.seijikohara.femto.data.display.GoogleMapsRendering
 import io.github.seijikohara.femto.data.display.MAX_MAP_ZOOM
 import io.github.seijikohara.femto.data.display.MIN_MAP_ZOOM
 import io.github.seijikohara.femto.data.display.MapBackend
+import io.github.seijikohara.femto.data.location.LocationGraph
+import io.github.seijikohara.femto.data.map.cache.MapCacheTarget
+import io.github.seijikohara.femto.data.map.cache.OfflineMapCacheManager
+import io.github.seijikohara.femto.data.map.cache.OfflineMapCacheState
 import io.github.seijikohara.femto.ui.common.fileSize
 import io.github.seijikohara.femto.ui.locale.asReading
 import io.github.seijikohara.femto.ui.locale.asciiPluralStringResource
@@ -28,6 +36,10 @@ import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MAX_MAP_
 import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MAX_MAP_TILT
 import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MIN_MAP_MARKER_POS
 import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MIN_MAP_TILT
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 
 // The saved-regions row joins the Rendering group only in a build that carries
 // the sheet, so it is registered under a key of its own.
@@ -35,6 +47,11 @@ private const val OFFLINE_REGIONS_ROW_KEY = "offline-regions"
 
 // Likewise for the routing data row, which joins only where routing is offered.
 private const val ROUTING_DATA_ROW_KEY = "routing-data"
+
+private const val MAP_CACHE_BAHRAIN_ROW_KEY = "map-cache-bahrain"
+private const val MAP_CACHE_AREA_ROW_KEY = "map-cache-area"
+private const val MAP_CACHE_CLEAR_ROW_KEY = "map-cache-clear"
+private val CachePositionTimeout = 2.seconds
 
 // The Map category's rows; see AppearanceSection's header comment on why
 // there is no title / reset wiring here. The key / Map ID entry dialogs sit
@@ -50,6 +67,12 @@ internal fun MapSection(
     onOpenRoutingData: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val cacheManager = remember(context) { OfflineMapCacheManager.get(context) }
+    val cacheState by cacheManager.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var areaNoFix by remember { mutableStateOf(false) }
+    LaunchedEffect(cacheManager) { cacheManager.refreshStats() }
     var showGoogleKeyDialog by remember { mutableStateOf(false) }
     var showGoogleMapIdDialog by remember { mutableStateOf(false) }
     var showTileHostDialog by remember { mutableStateOf(false) }
@@ -197,6 +220,84 @@ internal fun MapSection(
                         )
                     }
                 }
+                item(key = MAP_CACHE_BAHRAIN_ROW_KEY) { shapes ->
+                    val activeHost = uiState.display.mapTileHost.ifBlank { BuildConfig.MAP_TILE_HOST }
+                    val cachingBahrain = cacheState.cachingTarget == MapCacheTarget.BAHRAIN
+                    ActionRow(
+                        title = stringResource(R.string.settings_map_cache_bahrain),
+                        summary =
+                            mapCacheRowSummary(
+                                cacheState = cacheState,
+                                target = MapCacheTarget.BAHRAIN,
+                                idleSummary = stringResource(R.string.settings_map_cache_bahrain_summary),
+                                targetLabel = stringResource(R.string.settings_map_cache_bahrain_label),
+                            ),
+                        onClick = {
+                            areaNoFix = false
+                            if (cachingBahrain) {
+                                cacheManager.cancel()
+                            } else {
+                                cacheManager.cacheBahrain(activeHost)
+                            }
+                        },
+                        shapes = shapes,
+                    )
+                }
+                item(key = MAP_CACHE_AREA_ROW_KEY) { shapes ->
+                    val activeHost = uiState.display.mapTileHost.ifBlank { BuildConfig.MAP_TILE_HOST }
+                    val cachingArea = cacheState.cachingTarget == MapCacheTarget.CURRENT_AREA
+                    ActionRow(
+                        title = stringResource(R.string.settings_map_cache_area),
+                        summary =
+                            if (areaNoFix && !cacheState.isCaching) {
+                                stringResource(R.string.settings_map_cache_area_no_fix)
+                            } else {
+                                mapCacheRowSummary(
+                                    cacheState = cacheState,
+                                    target = MapCacheTarget.CURRENT_AREA,
+                                    idleSummary = stringResource(R.string.settings_map_cache_area_summary),
+                                    targetLabel = stringResource(R.string.settings_map_cache_area_label),
+                                )
+                            },
+                        onClick = {
+                            if (cachingArea) {
+                                cacheManager.cancel()
+                            } else {
+                                scope.launch {
+                                    val fix =
+                                        withTimeoutOrNull(CachePositionTimeout) {
+                                            LocationGraph.get(context).locationFlow().firstOrNull()
+                                        }
+                                    if (fix == null) {
+                                        areaNoFix = true
+                                    } else {
+                                        areaNoFix = false
+                                        cacheManager.cacheAround(activeHost, fix.latitude, fix.longitude)
+                                    }
+                                }
+                            }
+                        },
+                        shapes = shapes,
+                    )
+                }
+                if (cacheState.stats.totalBytes > 0L) {
+                    item(key = MAP_CACHE_CLEAR_ROW_KEY) { shapes ->
+                        ActionRow(
+                            title = stringResource(R.string.settings_map_cache_clear),
+                            summary =
+                                stringResource(
+                                    R.string.settings_map_cache_clear_summary,
+                                    fileSize(cacheState.stats.totalBytes),
+                                    cacheState.stats.fileCount,
+                                ),
+                            onClick = {
+                                areaNoFix = false
+                                cacheManager.clear()
+                            },
+                            shapes = shapes,
+                        )
+                    }
+                }
                 // Routing data is OpenStreetMap data too, and routes run on this
                 // backend only; the row shows only where routing is offered.
                 uiState.routingData?.let { routing ->
@@ -339,6 +440,27 @@ private fun mapTileHostSummary(host: String): String =
 @Composable
 private fun googleMapsKeySummary(key: String): String =
     maskedKeyOrNull(key) ?: stringResource(R.string.settings_google_maps_key_unset)
+
+@Composable
+private fun mapCacheRowSummary(
+    cacheState: OfflineMapCacheState,
+    target: MapCacheTarget,
+    idleSummary: String,
+    targetLabel: String,
+): String =
+    when {
+        cacheState.cachingTarget == target -> {
+            stringResource(R.string.settings_map_cache_progress, targetLabel, cacheState.completed, cacheState.total)
+        }
+
+        cacheState.lastError != null -> {
+            stringResource(R.string.settings_map_cache_failed, cacheState.lastError)
+        }
+
+        else -> {
+            idleSummary
+        }
+    }
 
 // The Map ID is not secret (it only names a console-defined style), so it is
 // shown verbatim — no masking, unlike the API key above.

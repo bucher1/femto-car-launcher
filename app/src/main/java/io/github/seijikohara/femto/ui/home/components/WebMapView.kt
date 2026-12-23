@@ -44,6 +44,8 @@ import io.github.seijikohara.femto.BuildConfig
 import io.github.seijikohara.femto.data.display.MapBackend
 import io.github.seijikohara.femto.data.display.MapStyleSetting
 import io.github.seijikohara.femto.data.map.MapRuntimeSignals
+import io.github.seijikohara.femto.data.map.cache.OfflineMapCacheManager
+import io.github.seijikohara.femto.data.map.cache.OfflineMapTileCache
 import io.github.seijikohara.femto.data.routing.OnLinePoint
 import io.github.seijikohara.femto.data.routing.RoutePoint
 import io.github.seijikohara.femto.ui.theme.LocalFemtoDarkTheme
@@ -152,6 +154,7 @@ internal fun WebMapView(
     val currentOnTakesOverviewChange by rememberUpdatedState(onTakesOverviewChange)
     val currentOnBearingChange by rememberUpdatedState(onBearingChange)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
+    val currentOnline by rememberUpdatedState(online)
     // Tap or long press, decided on the main thread (MapPressArbiter); never
     // read in composition.
     val pressArbiter = remember { MapPressArbiter() }
@@ -550,6 +553,10 @@ internal fun WebMapView(
                     .Builder()
                     .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
                     .build()
+            val tileCache =
+                if (mapConfig.backend == MapBackend.OSM) OfflineMapCacheManager.get(context).cache else null
+            val allowedTileHosts =
+                if (mapConfig.backend == MapBackend.OSM) OfflineMapTileCache.hostsFromUrls(tileHosts) else emptySet()
             createLiveMapWebView(
                 context = context,
                 client =
@@ -572,6 +579,9 @@ internal fun WebMapView(
                                 rendererRebuildDue = true
                             }
                         },
+                        tileCache = tileCache,
+                        allowedTileHosts = allowedTileHosts,
+                        isOnline = { currentOnline },
                     ),
                 pageUrl = mapPageUrl(mapConfig.backend),
             ) { page ->
