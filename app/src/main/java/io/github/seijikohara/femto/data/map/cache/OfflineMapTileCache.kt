@@ -436,7 +436,7 @@ internal class OfflineMapTileCache(
             Request
                 .Builder()
                 .url(url)
-                .header("User-Agent", femtoUserAgent())
+                .header("User-Agent", femtoUserAgent)
                 .build()
         return try {
             client.newCall(request).execute().use { response ->
