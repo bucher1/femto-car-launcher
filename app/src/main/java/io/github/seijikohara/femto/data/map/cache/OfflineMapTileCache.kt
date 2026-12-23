@@ -123,7 +123,11 @@ internal class OfflineMapTileCache(
         bytes: ByteArray,
         mimeType: String,
     ) {
-        val mimeBytes = mimeType.substringBefore(';').trim().ifBlank { "application/octet-stream" }.encodeToByteArray()
+        val mimeBytes = mimeType
+            .substringBefore(';')
+            .trim()
+            .ifBlank { "application/octet-stream" }
+            .encodeToByteArray()
         if (mimeBytes.size > MAX_MIME_BYTES) return
         if (!cacheDir.exists() && !cacheDir.mkdirs()) return
         val target = entryFile(url)
@@ -254,8 +258,7 @@ internal class OfflineMapTileCache(
     private fun entryFile(url: String): File = File(cacheDir, "${cacheKey(url)}$ENTRY_EXTENSION")
 
     companion object {
-        fun of(context: Context): OfflineMapTileCache =
-            OfflineMapTileCache(File(context.filesDir, CACHE_DIR_NAME))
+        fun of(context: Context): OfflineMapTileCache = OfflineMapTileCache(File(context.filesDir, CACHE_DIR_NAME))
 
         /** Extract lowercase hostnames from a list of base URLs for [isCacheableUrl]. */
         fun hostsFromUrls(urls: Iterable<String>): Set<String> =
@@ -314,7 +317,12 @@ private fun moveAtomically(
     target: File,
 ) {
     try {
-        Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        Files.move(
+            source.toPath(),
+            target.toPath(),
+            StandardCopyOption.REPLACE_EXISTING,
+            StandardCopyOption.ATOMIC_MOVE,
+        )
     } catch (_: AtomicMoveNotSupportedException) {
         Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
