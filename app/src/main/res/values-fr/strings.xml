@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="music_listener_label">Écouteur de session musicale Femto</string>
+    <string name="music_listener_label">Écouteur de session musicale Butcher Launcher</string>
     <string name="map_unavailable">Carte indisponible</string>
     <string name="map_permission_cta">Accordez l’accès à la position pour activer la carte et les superpositions.</string>
     <string name="map_waiting_for_fix">En attente de la position</string>

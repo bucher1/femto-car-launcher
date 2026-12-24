@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="music_listener_label">مستمع جلسات الموسيقى في Femto</string>
+    <string name="music_listener_label">مستمع جلسات الموسيقى في Butcher Launcher</string>
     <string name="map_unavailable">الخريطة غير متاحة</string>
     <string name="map_permission_cta">امنح إذن الوصول إلى الموقع لتفعيل الخريطة والطبقات المعروضة فوقها.</string>
     <string name="map_waiting_for_fix">في انتظار تحديد الموقع</string>

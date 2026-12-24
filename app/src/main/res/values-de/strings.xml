@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="music_listener_label">Femto-Musiksitzungs-Listener</string>
+    <string name="music_listener_label">Butcher Launcher-Musiksitzungs-Listener</string>
     <string name="map_unavailable">Karte nicht verfügbar</string>
     <string name="map_permission_cta">Erteilen Sie den Standortzugriff, um die Karte und die Einblendungen zu aktivieren.</string>
     <string name="map_waiting_for_fix">Warten auf Standortbestimmung</string>

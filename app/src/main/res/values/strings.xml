@@ -597,7 +597,10 @@
     <string name="settings_map_cache_bahrain_label" translatable="false">Bahrain</string>
     <string name="settings_map_cache_area_label" translatable="false">current area</string>
     <string name="settings_map_cache_clear" translatable="false">Clear map cache</string>
-    <string name="settings_map_cache_clear_summary" translatable="false">%1$s cached (%2$d files)</string>
+    <plurals name="settings_map_cache_clear_summary" translatable="false">
+        <item quantity="one">%1$s cached (%2$d file)</item>
+        <item quantity="other">%1$s cached (%2$d files)</item>
+    </plurals>
     <!-- Route preview (issue #389 phase 3, nightly builds only): the routing data brouter.de publishes, one file per 5° × 5° area. -->
     <string name="settings_map_routing_data">Routing data</string>
     <string name="settings_map_routing_data_none">None on this device yet. A route downloads the areas it needs.</string>

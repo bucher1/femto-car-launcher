@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="music_listener_label">Femto 音樂工作階段監聽器</string>
+    <string name="music_listener_label">Butcher Launcher 音樂工作階段監聽器</string>
     <string name="map_unavailable">無法使用地圖</string>
     <string name="map_permission_cta">授予位置存取權，即可啟用地圖和疊加資訊。</string>
     <string name="map_waiting_for_fix">正在等待定位</string>

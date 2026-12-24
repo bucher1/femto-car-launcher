@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.seijikohara.femto.BuildConfig
@@ -122,8 +123,9 @@ internal fun MapSection(
                     ActionRow(
                         title = stringResource(R.string.settings_map_cache_clear),
                         summary =
-                            stringResource(
-                                R.string.settings_map_cache_clear_summary,
+                            pluralStringResource(
+                                R.plurals.settings_map_cache_clear_summary,
+                                cacheState.stats.fileCount,
                                 fileSize(cacheState.stats.totalBytes),
                                 cacheState.stats.fileCount,
                             ),

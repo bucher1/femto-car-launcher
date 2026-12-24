@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="music_listener_label">Trình nghe phiên nhạc Femto</string>
+    <string name="music_listener_label">Trình nghe phiên nhạc Butcher Launcher</string>
     <string name="map_unavailable">Bản đồ không khả dụng</string>
     <string name="map_permission_cta">Cấp quyền truy cập vị trí để bật bản đồ và lớp phủ.</string>
     <string name="map_waiting_for_fix">Đang chờ xác định vị trí</string>

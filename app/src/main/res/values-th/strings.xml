@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="music_listener_label">ตัวรับฟังเซสชันเพลงของ Femto</string>
+    <string name="music_listener_label">ตัวรับฟังเซสชันเพลงของ Butcher Launcher</string>
     <string name="map_unavailable">แผนที่ใช้ไม่ได้</string>
     <string name="map_permission_cta">อนุญาตการเข้าถึงตำแหน่งเพื่อเปิดใช้แผนที่และโอเวอร์เลย์</string>
     <string name="map_waiting_for_fix">กำลังรอระบุตำแหน่ง</string>

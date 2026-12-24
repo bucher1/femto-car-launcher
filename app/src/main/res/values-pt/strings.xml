@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="music_listener_label">Receptor de sessões de música do Femto</string>
+    <string name="music_listener_label">Receptor de sessões de música do Butcher Launcher</string>
     <string name="map_unavailable">Mapa indisponível</string>
     <string name="map_permission_cta">Conceda acesso à localização para ativar o mapa e as sobreposições.</string>
     <string name="map_waiting_for_fix">Aguardando a localização</string>

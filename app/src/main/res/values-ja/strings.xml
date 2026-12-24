@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="music_listener_label">Femto 音楽セッションリスナー</string>
+    <string name="music_listener_label">Butcher Launcher 音楽セッションリスナー</string>
     <string name="map_unavailable">地図を表示できません</string>
     <string name="map_permission_cta">地図とオーバーレイを使うには位置情報へのアクセスを許可してください。</string>
     <string name="map_waiting_for_fix">現在地の測位を待っています</string>

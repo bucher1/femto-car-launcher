@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="music_listener_label">Femto 음악 세션 리스너</string>
+    <string name="music_listener_label">Butcher Launcher 음악 세션 리스너</string>
     <string name="map_unavailable">지도를 사용할 수 없음</string>
     <string name="map_permission_cta">지도와 오버레이를 사용하려면 위치 액세스를 허용하세요.</string>
     <string name="map_waiting_for_fix">위치를 확인하는 중</string>

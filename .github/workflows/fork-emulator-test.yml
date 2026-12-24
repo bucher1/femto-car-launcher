@@ -35,25 +35,34 @@ jobs:
 
           tap_node() {
             local pattern="$1"
+            local mode="${2:-contains}"
             local xml="/sdcard/ui_tmp.xml"
             adb shell uiautomator dump "$xml" >/dev/null 2>&1 || true
             adb pull "$xml" test-results/ui_tmp.xml >/dev/null 2>&1 || return 1
-            python3 - "$pattern" <<'PYEOF'
+            python3 - "$pattern" "$mode" <<'PYEOF'
           import re, subprocess, sys, xml.etree.ElementTree as ET
           pattern = sys.argv[1].lower()
+          mode = sys.argv[2]
           tree = ET.parse("test-results/ui_tmp.xml")
           for n in tree.iter("node"):
-              desc = ((n.attrib.get("content-desc") or "") + " " + (n.attrib.get("text") or "")).strip()
-              if pattern in desc.lower():
+              text = (n.attrib.get("text") or "").strip()
+              cdesc = (n.attrib.get("content-desc") or "").strip()
+              combined = (cdesc + " " + text).strip()
+              hit = (
+                  text.lower() == pattern or cdesc.lower() == pattern
+                  if mode == "exact"
+                  else pattern in combined.lower()
+              )
+              if hit:
                   b = n.attrib.get("bounds", "")
                   m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b)
                   if m:
                       x = (int(m[1]) + int(m[3])) // 2
                       y = (int(m[2]) + int(m[4])) // 2
-                      print(f"TAP '{pattern}' -> ({x},{y}) [{desc}]")
+                      print(f"TAP({mode}) '{pattern}' -> ({x},{y}) [{combined}]")
                       subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=False)
                       sys.exit(0)
-          print(f"MISS '{pattern}'")
+          print(f"MISS({mode}) '{pattern}'")
           sys.exit(1)
           PYEOF
           }
@@ -97,7 +106,7 @@ jobs:
           adb shell am start -W -n "$PKG/.MainActivity"
 
           echo "=== Injecting Bahrain GPS (Manama 26.2285, 50.5860) AFTER launch ==="
-          for i in 1 2 3 4 5; do
+          for i in 1 2 3 4; do
             sleep 4
             inject_bahrain_gps
           done
@@ -107,10 +116,9 @@ jobs:
           PID=$(adb shell pidof "$PKG" | tr -d '\r' || true)
           echo "PID=$PID"
           test -n "$PID"
-          adb shell dumpsys location | grep -iE "(gps|network|last location|26\.22|50\.58)" | head -n 30 > test-results/location_info.txt || true
           dump_ui "01_dashboard"
 
-          echo "=== Opening Settings (should open FULLY EXPANDED with all 5 tabs visible) ==="
+          echo "=== Opening Settings (fully expanded, all 5 tabs visible) ==="
           tap_node "settings" || adb shell input tap 1664 1488
           sleep 3
           dump_ui "02a_settings_appearance_expanded"
@@ -120,29 +128,30 @@ jobs:
           sleep 2
           dump_ui "02b_settings_appearance_scrolled"
 
-          echo "=== Clock tab + toggle Show date with clock ==="
+          echo "=== Clock tab: toggle Show date with clock OFF then ON (verify CALENDAR_BAR width) ==="
           tap_node "select clock" || true
           sleep 2
-          dump_ui "02c_settings_clock"
+          dump_ui "02c_settings_clock_initial"
           tap_node "show date with clock" || true
-          sleep 1
-          dump_ui "02c2_settings_clock_toggled"
+          sleep 2
+          dump_ui "02c2_settings_clock_off_snug"
+          tap_node "show date with clock" || true
+          sleep 2
+          dump_ui "02c3_settings_clock_on_expanded"
 
           echo "=== Panels tab + toggle Ambient artwork glow ==="
           tap_node "select panels" || true
           sleep 2
-          dump_ui "02d_settings_panels"
           tap_node "ambient artwork glow" || true
           sleep 1
-          dump_ui "02d2_settings_panels_toggled"
+          dump_ui "02d_settings_panels_toggled"
 
           echo "=== Map tab + toggle North up + Cache Bahrain map ==="
           tap_node "select map" || true
           sleep 2
-          dump_ui "02e_settings_map"
           tap_node "north up" || true
           sleep 1
-          dump_ui "02e2_settings_map_toggled"
+          dump_ui "02e_settings_map_before_cache"
 
           echo "=== Tapping Cache Bahrain map ==="
           if ! tap_node "cache bahrain map"; then
@@ -152,25 +161,36 @@ jobs:
           fi
           sleep 15
           dump_ui "02f_settings_map_caching"
-          sleep 35
-          dump_ui "02f2_settings_map_after_45s"
+          for i in 1 2 3 4 5 6 7; do
+            sleep 10
+            if adb shell run-as "$PKG" test -f files/offline_speed_limits/bahrain_maxspeed.json 2>/dev/null; then
+              echo "bahrain_maxspeed.json appeared after $((15 + i * 10))s"
+              break
+            fi
+          done
+          dump_ui "02f2_settings_map_done"
 
           echo "=== Switching back to Appearance to verify scroll reset ==="
           tap_node "select appearance" || true
           sleep 2
           dump_ui "02g_settings_appearance_scroll_reset"
 
-          echo "=== System tab + Reset to defaults ==="
+          echo "=== System tab + Reset to defaults (exact Reset button) ==="
           tap_node "select system" || true
           sleep 2
           dump_ui "02h_settings_system"
           if tap_node "reset to defaults"; then
             sleep 2
             dump_ui "02i_reset_confirm_dialog"
-            tap_node "reset" || true
+            tap_node "reset" "exact" || true
             sleep 2
             dump_ui "02j_after_reset"
           fi
+
+          echo "=== Verifying reset restored Ambient artwork glow ON and North up OFF ==="
+          tap_node "select panels" || true
+          sleep 2
+          dump_ui "02k_panels_after_reset"
 
           echo "=== Checking offline cache & speed limit files on disk ==="
           {
@@ -182,6 +202,8 @@ jobs:
             echo "--- offline_speed_limits/ ---"
             adb shell run-as "$PKG" ls -la files/offline_speed_limits/ 2>&1 || true
             adb shell run-as "$PKG" du -sh files/offline_speed_limits/ 2>&1 || true
+            echo "--- bahrain_maxspeed.json sample ---"
+            adb shell run-as "$PKG" head -c 300 files/offline_speed_limits/bahrain_maxspeed.json 2>&1 || true
           } > test-results/offline_cache_ls.txt
 
           echo "=== Cold-boot relaunch verification ==="
@@ -197,7 +219,7 @@ jobs:
           echo "=== Capturing logcat and checking Overpass + crashes/ANRs ==="
           adb logcat -d -v time > test-results/logcat_full.txt
           adb logcat -d -v time "*:E" > test-results/logcat_errors.txt || true
-          grep -iE "(OfflineSpeedLimitStore|Overpass|FATAL EXCEPTION|ANR in $PKG|Process $PKG .* died)" test-results/logcat_full.txt || echo "No Overpass errors, FATAL EXCEPTION, or ANR detected."
+          grep -iE "(OfflineSpeedLimitStore|Overpass|FATAL EXCEPTION|ANR in $PKG|Process $PKG .* died)" test-results/logcat_full.txt || echo "No Overpass log lines, FATAL EXCEPTION, or ANR detected."
 
           rm -f test-results/ui_tmp.xml
           echo "=== QA script finished ==="

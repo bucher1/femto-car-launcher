@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="music_listener_label">Pemantau sesi musik Femto</string>
+    <string name="music_listener_label">Pemantau sesi musik Butcher Launcher</string>
     <string name="map_unavailable">Peta tidak tersedia</string>
     <string name="map_permission_cta">Berikan akses lokasi untuk mengaktifkan peta dan overlay.</string>
     <string name="map_waiting_for_fix">Menunggu sinyal lokasi</string>

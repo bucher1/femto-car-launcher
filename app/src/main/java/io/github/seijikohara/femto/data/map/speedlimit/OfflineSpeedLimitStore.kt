@@ -4,10 +4,12 @@ import android.content.Context
 import android.util.Log
 import io.github.seijikohara.femto.data.common.HttpClients
 import io.github.seijikohara.femto.data.common.ProcessSingleton
+import io.github.seijikohara.femto.data.common.femtoUserAgent
 import io.github.seijikohara.femto.data.map.cache.BahrainBounds
 import io.github.seijikohara.femto.data.map.cache.GeoBounds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -72,7 +74,7 @@ internal class OfflineSpeedLimitStore(
             .newBuilder()
             .dns(ipv4FirstDns)
             .connectTimeout(12, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
             .build()
 
     @Volatile
@@ -137,16 +139,19 @@ internal class OfflineSpeedLimitStore(
     suspend fun refreshBounds(bounds: GeoBounds = BahrainBounds): Boolean =
         withContext(Dispatchers.IO) {
             val query =
-                "[out:json][timeout:25];" +
+                "[out:json][timeout:35];" +
                     "way[\"highway\"][\"maxspeed\"]" +
                     "(${bounds.minLat},${bounds.minLon},${bounds.maxLat},${bounds.maxLon});" +
                     "out geom;"
             val body = FormBody.Builder().add("data", query).build()
-            for (url in OVERPASS_INTERPRETER_URLS) {
+            for ((index, url) in OVERPASS_INTERPRETER_URLS.withIndex()) {
+                if (index > 0) delay(1_000L)
                 val request =
                     Request
                         .Builder()
                         .url(url)
+                        .header("User-Agent", femtoUserAgent)
+                        .header("Accept", "application/json")
                         .post(body)
                         .build()
                 try {
@@ -161,6 +166,7 @@ internal class OfflineSpeedLimitStore(
                         writeSegmentsToDisk(segments)
                         grid = buildSpatialGrid(segments)
                         loadedFromDisk = true
+                        Log.i(TAG, "Overpass refresh loaded ${segments.size} speed-limit segments ($url)")
                         return@withContext true
                     }
                 } catch (e: CancellationException) {

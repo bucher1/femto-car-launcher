@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="music_listener_label">Listener sessioni musicali Femto</string>
+    <string name="music_listener_label">Listener sessioni musicali Butcher Launcher</string>
     <string name="map_unavailable">Mappa non disponibile</string>
     <string name="map_permission_cta">Concedi l’accesso alla posizione per attivare la mappa e le sovrapposizioni.</string>
     <string name="map_waiting_for_fix">In attesa della posizione</string>

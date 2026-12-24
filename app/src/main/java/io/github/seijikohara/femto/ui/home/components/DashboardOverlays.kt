@@ -240,6 +240,8 @@ internal fun DashboardOverlays(
         // side, clear of the bottom cards. Both flip to the opposite corner/edge on a
         // LEFT driver side.
         val effectiveClockInset = if (isClassic) layout.clockInset else layout.outerPad
+        val pinCalendarBarWidth =
+            !isClassic && effectiveClockStyle == ClockStyle.CALENDAR_BAR && showClockDate && !layout.bottomCards
         ClockOverlay(
             is24Hour = is24Hour,
             showSeconds = showClockSeconds,
@@ -258,7 +260,7 @@ internal fun DashboardOverlays(
                             top = layout.outerPad,
                         ),
                     ).then(
-                        if (!isClassic && effectiveClockStyle == ClockStyle.CALENDAR_BAR && !layout.bottomCards) {
+                        if (pinCalendarBarWidth) {
                             Modifier.width(layout.floatingCardWidth)
                         } else {
                             Modifier

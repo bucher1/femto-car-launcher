@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="music_listener_label">Femto: отслеживание музыкальных сеансов</string>
+    <string name="music_listener_label">Butcher Launcher: отслеживание музыкальных сеансов</string>
     <string name="map_unavailable">Карта недоступна</string>
     <string name="map_permission_cta">Предоставьте доступ к местоположению, чтобы включить карту и наложения.</string>
     <string name="map_waiting_for_fix">Определение местоположения</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="music_listener_label">Femto müzik oturumu dinleyicisi</string>
+    <string name="music_listener_label">Butcher Launcher müzik oturumu dinleyicisi</string>
     <string name="map_unavailable">Harita kullanılamıyor</string>
     <string name="map_permission_cta">Haritayı ve katmanları etkinleştirmek için konum erişimi verin.</string>
     <string name="map_waiting_for_fix">Konum bekleniyor</string>
