@@ -36,7 +36,7 @@ jobs:
           ram-size: 4096M
           heap-size: 512M
           emulator-boot-timeout: 300
-          emulator-options: -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: |
             set -euo pipefail
