@@ -9,6 +9,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -21,6 +22,7 @@ import io.github.seijikohara.femto.data.display.ClockSetting
 import io.github.seijikohara.femto.data.display.DisplayPreferences
 import io.github.seijikohara.femto.data.display.DisplaySettings
 import io.github.seijikohara.femto.data.display.FullscreenSetting
+import io.github.seijikohara.femto.data.display.SolarCalculator
 import io.github.seijikohara.femto.data.display.ThemeMode
 import io.github.seijikohara.femto.data.dock.DockPreferences
 import io.github.seijikohara.femto.data.fonts.FontRepository
@@ -44,6 +46,7 @@ import io.github.seijikohara.femto.ui.locale.resolved
 import io.github.seijikohara.femto.ui.settings.SettingsDestinations
 import io.github.seijikohara.femto.ui.theme.FemtoTheme
 import io.github.seijikohara.femto.ui.theme.buildFontFamily
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -176,9 +179,20 @@ class MainActivity :
             // let the splash lift. SideEffect so only an applied composition
             // publishes readiness; one-way, never reset.
             SideEffect { settingsReady = true }
+            val solarDark by produceState(
+                initialValue = SolarCalculator.isDarkAt(System.currentTimeMillis()),
+                key1 = settings.themeMode,
+            ) {
+                if (settings.themeMode != ThemeMode.SUNRISE_SUNSET) return@produceState
+                while (true) {
+                    value = SolarCalculator.isDarkAt(System.currentTimeMillis())
+                    delay(60_000L)
+                }
+            }
             val darkTheme =
                 when (settings.themeMode) {
                     ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                    ThemeMode.SUNRISE_SUNSET -> solarDark
                     ThemeMode.LIGHT -> false
                     ThemeMode.DARK -> true
                 }
@@ -227,6 +241,8 @@ class MainActivity :
                             is24Hour = resolveIs24Hour(settings.clock),
                             showClockSeconds = settings.showClockSeconds,
                             clockShowDate = settings.clockShowDate,
+                            clockStyle = settings.clockStyle,
+                            dashboardLayout = settings.dashboardLayout,
                             dockPosition = settings.dockPosition,
                             dockWidth = settings.dockWidth,
                             dock = dock,
@@ -240,6 +256,9 @@ class MainActivity :
                             musicShowArt = settings.musicShowArt,
                             musicAutoHideWhenIdle = settings.musicAutoHideWhenIdle,
                             musicAutoHideDelaySeconds = settings.musicAutoHideDelaySeconds,
+                            musicAmbientGlow = settings.musicAmbientGlow,
+                            musicShowProgress = settings.musicShowProgress,
+                            minimalSpeedometer = settings.minimalSpeedometer,
                             glass = settings.toGlassConfig(),
                             fullscreen = fullscreen,
                         ),

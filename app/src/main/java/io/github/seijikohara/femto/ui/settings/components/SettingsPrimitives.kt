@@ -45,6 +45,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -160,9 +161,11 @@ internal fun SettingsCategoryDetail(
                 SectionResetButton(onClick = { resetDialogOpen = true })
             }
         }
-        // No card behind the rows any more: each group's segments carry their
-        // own container, so the pane is just the scroll.
-        Box(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+        // Reset scroll to the top whenever the selected category changes so switching
+        // tabs on the left never lands at the bottom of the next section.
+        val detailScrollState = rememberScrollState()
+        LaunchedEffect(title) { detailScrollState.scrollTo(0) }
+        Box(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(detailScrollState)) {
             content()
         }
     }

@@ -75,7 +75,7 @@ class ResetSettingsDialogTest {
         rule.setContent {
             FemtoTheme {
                 ResetSettingsDialog(
-                    categories = visibleSettingsCategories(uiState),
+                    categories = visibleSettingsCategories(),
                     onReset = onReset,
                     onDismiss = {},
                 )

@@ -1,11 +1,14 @@
 package io.github.seijikohara.femto.ui.home.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupScope
 import androidx.compose.material3.IconButton
@@ -17,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -113,6 +118,7 @@ internal fun TransportRow(
     // small card, the panel's landscape row) relies on this default, so it
     // must not change.
     gap: Dp = FemtoDimens.MusicTransportGap,
+    frostedAccent: Color? = null,
 ) = BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
     val previousLabel = stringResource(R.string.music_skip_previous)
     val playPauseLabel = stringResource(R.string.music_play_pause)
@@ -144,7 +150,14 @@ internal fun TransportRow(
                     SkipButton(Lucide.SkipBack, previousLabel, onPrevious, itemModifier, interactionSource)
                 }
                 transportItem { interactionSource, itemModifier ->
-                    PlayPauseButton(isPlaying, playPauseLabel, onPlayPause, itemModifier, interactionSource)
+                    PlayPauseButton(
+                        isPlaying,
+                        playPauseLabel,
+                        onPlayPause,
+                        itemModifier,
+                        interactionSource,
+                        frostedAccent,
+                    )
                 }
                 transportItem { interactionSource, itemModifier ->
                     SkipButton(Lucide.SkipForward, nextLabel, onNext, itemModifier, interactionSource)
@@ -156,7 +169,12 @@ internal fun TransportRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SkipButton(icon = Lucide.SkipBack, description = previousLabel, onClick = onPrevious)
-                PlayPauseButton(isPlaying = isPlaying, description = playPauseLabel, onClick = onPlayPause)
+                PlayPauseButton(
+                    isPlaying = isPlaying,
+                    description = playPauseLabel,
+                    onClick = onPlayPause,
+                    frostedAccent = frostedAccent,
+                )
                 SkipButton(icon = Lucide.SkipForward, description = nextLabel, onClick = onNext)
             }
         }
@@ -213,22 +231,32 @@ private fun PlayPauseButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource? = null,
+    frostedAccent: Color? = null,
 ) = IconToggleButton(
     checked = isPlaying,
     onCheckedChange = { onClick() },
     shapes =
         IconButtonDefaults.toggleableShapes(
-            shape = MaterialTheme.shapes.large,
-            checkedShape = MaterialTheme.shapes.large,
+            shape = if (frostedAccent != null) CircleShape else MaterialTheme.shapes.large,
+            checkedShape = if (frostedAccent != null) CircleShape else MaterialTheme.shapes.large,
         ),
     modifier =
         modifier
             .size(width = FemtoDimens.MusicPlayButton, height = FemtoDimens.MusicTransportButton)
-            .semantics { contentDescription = description },
+            .then(
+                if (frostedAccent != null) {
+                    Modifier
+                        .clip(CircleShape)
+                        .background(frostedAccent.copy(alpha = 0.42f))
+                        .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                } else {
+                    Modifier
+                },
+            ).semantics { contentDescription = description },
     colors =
         IconButtonDefaults.iconToggleButtonColors(
-            contentColor = MaterialTheme.colorScheme.primary,
-            checkedContentColor = MaterialTheme.colorScheme.primary,
+            contentColor = if (frostedAccent != null) Color.White else MaterialTheme.colorScheme.primary,
+            checkedContentColor = if (frostedAccent != null) Color.White else MaterialTheme.colorScheme.primary,
         ),
     interactionSource = interactionSource,
 ) {

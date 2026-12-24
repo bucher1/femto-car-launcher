@@ -1,6 +1,6 @@
 <resources>
     <!-- Not translated: the product name. -->
-    <string name="app_name" translatable="false">Femto Car Launcher</string>
+    <string name="app_name" translatable="false">Butcher Launcher</string>
     <string name="music_listener_label">Femto music session listener</string>
 
     <!-- Map panel -->
@@ -969,4 +969,24 @@
     <string name="settings_expandable_location_summary" translatable="false">%1$s · %2$d ms</string>
     <string name="settings_expandable_expand" translatable="false">Expand %1$s</string>
     <string name="settings_expandable_collapse" translatable="false">Collapse %1$s</string>
+    <string name="settings_theme_sunrise_sunset" translatable="false">Sun</string>
+    <string name="settings_dashboard_layout" translatable="false">Dashboard layout</string>
+    <string name="settings_layout_executive" translatable="false">Executive</string>
+    <string name="settings_layout_cockpit_hud" translatable="false">Cockpit HUD</string>
+    <string name="settings_layout_classic" translatable="false">Classic</string>
+    <string name="settings_clock_style" translatable="false">Clock style</string>
+    <string name="settings_section_clock" translatable="false">Clock</string>
+    <string name="settings_clock_style_calendar_bar" translatable="false">Date &amp; clock bar</string>
+    <string name="settings_clock_style_inline_split" translatable="false">Split pill</string>
+    <string name="settings_clock_style_two_tone" translatable="false">Two-tone</string>
+    <string name="settings_clock_style_accent_hud" translatable="false">Accent HUD</string>
+    <string name="settings_clock_style_floating_hud" translatable="false">Floating</string>
+    <string name="settings_clock_style_compact_chip" translatable="false">Compact</string>
+    <string name="settings_clock_style_classic" translatable="false">Classic</string>
+    <string name="settings_music_ambient_glow" translatable="false">Ambient artwork glow</string>
+    <string name="settings_music_ambient_glow_desc" translatable="false">Tint the music card with soft colors extracted from the current album cover.</string>
+    <string name="settings_music_show_progress" translatable="false">Track progress bar</string>
+    <string name="settings_music_show_progress_desc" translatable="false">Show the live playback progress bar and timestamps on the music card.</string>
+    <string name="settings_minimal_speedometer" translatable="false">Minimal speedometer</string>
+    <string name="settings_minimal_speedometer_desc" translatable="false">Show only speed and road speed limit; tap to open full trip stats.</string>
 </resources>

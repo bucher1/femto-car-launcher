@@ -157,8 +157,9 @@ android {
         // rather than calling System.getenv again, so the two fields can't disagree
         // on which build this is.
         val versionCodeEnv = System.getenv("VERSION_CODE")
+        val forkVersionCodeEnv = System.getenv("FORK_VERSION_CODE")
         versionCode =
-            versionCodeEnv?.let {
+            (versionCodeEnv ?: forkVersionCodeEnv)?.let {
                 it.toIntOrNull() ?: error("VERSION_CODE is set but not a valid integer: \"$it\"")
             } ?: 1
         versionName = System.getenv("VERSION_NAME") ?: "1.0"
@@ -199,6 +200,15 @@ android {
     }
 
     signingConfigs {
+        val forkDebugKeystore = file("butcher-debug.keystore")
+        if (forkDebugKeystore.exists()) {
+            getByName("debug") {
+                storeFile = forkDebugKeystore
+                storePassword = "android"
+                keyAlias = "butcherdebug"
+                keyPassword = "android"
+            }
+        }
         // Only register the release signing config when CI supplies a keystore path
         // via env; absent it, `signingConfigs.findByName("release")` returns null and
         // the release build stays unsigned so local `assembleStableRelease` still works.

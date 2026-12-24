@@ -39,8 +39,8 @@ import com.composables.icons.lucide.MapPin
 import com.composables.icons.lucide.Monitor
 import com.composables.icons.lucide.Palette
 import com.composables.icons.lucide.Route
-import com.composables.icons.lucide.Ruler
 import com.composables.icons.lucide.Settings
+import com.composables.icons.lucide.Sun
 import io.github.seijikohara.femto.R
 import io.github.seijikohara.femto.ui.common.UpdateBadge
 import io.github.seijikohara.femto.ui.settings.SettingsCategoryId
@@ -191,7 +191,7 @@ private val SettingsCategoryId.icon: ImageVector
 
             SettingsCategoryId.SCREEN -> Lucide.Monitor
 
-            SettingsCategoryId.UNITS -> Lucide.Ruler
+            SettingsCategoryId.UNITS -> Lucide.Sun
 
             SettingsCategoryId.MAP -> Lucide.Map
 

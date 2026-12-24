@@ -2,6 +2,7 @@ package io.github.seijikohara.femto.data.map.cache
 
 import android.content.Context
 import io.github.seijikohara.femto.data.common.ProcessSingleton
+import io.github.seijikohara.femto.data.map.speedlimit.OfflineSpeedLimitStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +50,7 @@ internal class OfflineMapCacheManager private constructor(
     context: Context,
 ) {
     val cache = OfflineMapTileCache(File(context.applicationContext.filesDir, CACHE_DIR_NAME))
+    private val speedLimits = OfflineSpeedLimitStore.get(context)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutableState = MutableStateFlow(OfflineMapCacheState())
@@ -102,6 +104,7 @@ internal class OfflineMapCacheManager private constructor(
         cancel()
         scope.launch {
             val empty = cache.clear()
+            speedLimits.clear()
             mutableState.update {
                 it.copy(
                     stats = empty,
@@ -137,6 +140,9 @@ internal class OfflineMapCacheManager private constructor(
 
                 val remote = cache.fetchRemotePlanetOrNull(normalizedHost) ?: return@launch
                 if (remote.tileTemplate == meta.tileTemplate && meta.tileHost == normalizedHost) {
+                    if (meta.bahrainCached && !speedLimits.hasData()) {
+                        speedLimits.refreshBounds(BahrainBounds)
+                    }
                     cache.writeMetadata(meta.copy(lastCheckedEpochMs = now))
                     return@launch
                 }
@@ -151,6 +157,7 @@ internal class OfflineMapCacheManager private constructor(
                             remotePlanet = remote,
                         )
                     if (template != null) committedTemplate = template
+                    speedLimits.refreshBounds(BahrainBounds)
                 }
                 meta.customBounds?.let { custom ->
                     val (_, template) =
@@ -233,6 +240,7 @@ internal class OfflineMapCacheManager private constructor(
                         }
                     if (committedTemplate != null) {
                         cache.writeMetadata(updatedMeta)
+                        speedLimits.refreshBounds(bounds)
                     }
                     val stats = cache.stats()
                     mutableState.update {

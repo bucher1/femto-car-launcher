@@ -224,6 +224,8 @@ internal fun MusicMetaAndProgress(
     // puts its eyebrow, title and artist where the Playing card has them, with
     // the same line dropping on a short card.
     captionInsteadOfProgress: String? = null,
+    sourceBelowArtist: Boolean = false,
+    showProgress: Boolean = true,
 ) {
     val albumModifier = if (captionInsteadOfProgress != null) BlankSlot else Modifier
     // Title, artist and album styles derive from the M3 type roles once and are
@@ -237,7 +239,12 @@ internal fun MusicMetaAndProgress(
     Layout(
         modifier = modifier.fillMaxWidth(),
         content = {
-            EyebrowLine(source = source, sourceIcon = sourceIcon, onExpand = onExpand)
+            EyebrowLine(
+                source = source,
+                sourceIcon = sourceIcon,
+                onExpand = onExpand,
+                hideFallbackGlyph = sourceBelowArtist,
+            )
             MetaLine(
                 text = title,
                 style = titleStyle,
@@ -275,7 +282,9 @@ internal fun MusicMetaAndProgress(
                     modifier = progressModifier,
                 )
             }
-            if (captionInsteadOfProgress != null) {
+            if (!showProgress && captionInsteadOfProgress == null) {
+                Spacer(modifier = Modifier.size(0.dp))
+            } else if (captionInsteadOfProgress != null) {
                 // The blank progress row sizes the slot, so the caption never
                 // changes the block's height; the caption is drawn over it.
                 Box {
@@ -301,7 +310,20 @@ internal fun MusicMetaAndProgress(
         val placeables = measurables.map { it.measure(loose) }
         val heights = IntArray(placeables.size) { placeables[it].height }
         val budget = if (constraints.hasBoundedHeight) constraints.maxHeight else Int.MAX_VALUE
-        val orderedIncluded = musicMetaSlotsThatFit(heights, lineGapPx, progressGapPx, budget, showAlbum)
+        val included = musicMetaSlotsThatFit(heights, lineGapPx, progressGapPx, budget, showAlbum)
+        val orderedIncluded =
+            if (sourceBelowArtist) {
+                val withoutEyebrow = included.filterNot { it == EYEBROW_SLOT }
+                if (EYEBROW_SLOT in included) {
+                    val artistIdx = withoutEyebrow.indexOf(ARTIST_SLOT)
+                    val insertAt = if (artistIdx >= 0) artistIdx + 1 else 1.coerceAtMost(withoutEyebrow.size)
+                    withoutEyebrow.toMutableList().apply { add(insertAt, EYEBROW_SLOT) }
+                } else {
+                    withoutEyebrow
+                }
+            } else {
+                included
+            }
         val naturalHeight = musicMetaHeightOf(orderedIncluded, heights, lineGapPx, progressGapPx)
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else placeables.maxOf { it.width }
         layout(width, naturalHeight) {
@@ -380,6 +402,7 @@ private fun EyebrowLine(
     source: String,
     sourceIcon: ImageBitmap?,
     onExpand: (() -> Unit)?,
+    hideFallbackGlyph: Boolean = false,
 ) {
     val eyebrowTap =
         onExpand?.let { tap ->
@@ -393,7 +416,7 @@ private fun EyebrowLine(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        SourceIcon(sourceIcon)
+        if (sourceIcon != null || !hideFallbackGlyph) SourceIcon(sourceIcon)
         // Clamped to the style's line box, so a CJK app name (fallback line spacing,
         // see singleLineBox) does not make this row taller than MusicHeightSample's,
         // whose eyebrow is empty: the row's music card is measured at a fixed height.

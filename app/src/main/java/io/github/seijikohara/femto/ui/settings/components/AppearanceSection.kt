@@ -15,10 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,72 +25,50 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.seijikohara.femto.R
 import io.github.seijikohara.femto.data.display.AccentColor
-import io.github.seijikohara.femto.data.display.MapBackend
+import io.github.seijikohara.femto.data.display.DashboardLayoutStyle
+import io.github.seijikohara.femto.data.display.DockPosition
+import io.github.seijikohara.femto.data.display.DockWidth
 import io.github.seijikohara.femto.data.display.MapColorScheme
 import io.github.seijikohara.femto.data.display.MapStyleSetting
 import io.github.seijikohara.femto.data.display.ThemeMode
-import io.github.seijikohara.femto.data.fonts.FontSlot
-import io.github.seijikohara.femto.ui.locale.asciiStringResource
 import io.github.seijikohara.femto.ui.settings.SettingsAction
 import io.github.seijikohara.femto.ui.settings.SettingsUiState
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MAX_FONT_SIZE
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MAX_FONT_SPACING
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MAX_FONT_WEIGHT_STEP
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MAX_GLASS_BLUR
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MAX_GLASS_OPACITY
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MAX_GLASS_SHADOW_INTENSITY
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MAX_GLASS_SHADOW_SIZE
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MIN_FONT_SIZE
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MIN_FONT_SPACING
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MIN_FONT_WEIGHT_STEP
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MIN_GLASS_BLUR
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MIN_GLASS_OPACITY
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MIN_GLASS_SHADOW_INTENSITY
-import io.github.seijikohara.femto.ui.settings.components.SettingRanges.MIN_GLASS_SHADOW_SIZE
 import io.github.seijikohara.femto.ui.theme.DynamicAccentSweep
 import io.github.seijikohara.femto.ui.theme.FemtoDimens
-import io.github.seijikohara.femto.ui.theme.FemtoWeights
 import io.github.seijikohara.femto.ui.theme.LocalFemtoDarkTheme
 import io.github.seijikohara.femto.ui.theme.accentSeedColor
 
-// Denominator that converts the persisted centi-em letter-spacing step into the
-// em value shown on the row (e.g. 8 -> 0.08 em).
-private const val CENTI_EM_PER_EM = 100f
-
-// The Appearance category's rows: the detail-pane title and reset affordance
-// are owned by the shared master-detail wrapper (see SettingsCategoryId,
-// SettingsScreen), not this composable.
+// Streamlined Appearance & Layout rows: dashboard preset, theme, accent, map colors, and dock.
 @Composable
 internal fun AppearanceSection(
     uiState: SettingsUiState,
     onAction: (SettingsAction) -> Unit,
-    onOpenFontPicker: (FontSlot) -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier = modifier) {
-    var showStyleUrlDialog by remember { mutableStateOf(false) }
-    // Light scheme applies for AUTO + LIGHT, Dark scheme for AUTO + DARK. AUTO
-    // can use either (the system theme decides), so AUTO shows both; a fixed
-    // LIGHT / DARK hides the scheme it never uses. Only the OpenStreetMap
-    // backend draws these independent colour schemes: STANDARD is the bundled
-    // default palette, ACCENT the adaptive accent-tinted one, the rest fixed
-    // OpenFreeMap.
-    val osm = uiState.display.mapBackend == MapBackend.OSM
-    val lightSchemeShown = osm && uiState.display.mapStyle != MapStyleSetting.DARK
-    val darkSchemeShown = osm && uiState.display.mapStyle != MapStyleSetting.LIGHT
-    // The one URL both CUSTOM choices load. Shown while a VISIBLE scheme row is
-    // on CUSTOM so the field sits right under the choice that needs it — a
-    // stale CUSTOM on the side the Match setting hides must not leave a Style
-    // URL row with no choice above it.
-    val customSelected =
-        (lightSchemeShown && uiState.display.mapSchemeLight == MapColorScheme.CUSTOM) ||
-            (darkSchemeShown && uiState.display.mapSchemeDark == MapColorScheme.CUSTOM)
+    val lightSchemeShown = uiState.display.mapStyle != MapStyleSetting.DARK
+    val darkSchemeShown = uiState.display.mapStyle != MapStyleSetting.LIGHT
     SettingsGroup {
+        item { shapes ->
+            ChoiceRow(
+                title = stringResource(R.string.settings_dashboard_layout),
+                options =
+                    listOf(
+                        DashboardLayoutStyle.EXECUTIVE_SPLIT to stringResource(R.string.settings_layout_executive),
+                        DashboardLayoutStyle.COCKPIT_HUD to stringResource(R.string.settings_layout_cockpit_hud),
+                        DashboardLayoutStyle.CLASSIC to stringResource(R.string.settings_layout_classic),
+                    ),
+                selected = uiState.display.dashboardLayout,
+                onSelect = { onAction(SettingsAction.SetDashboardLayout(it)) },
+                shapes = shapes,
+            )
+        }
         item { shapes ->
             ChoiceRow(
                 title = stringResource(R.string.settings_group_theme),
                 options =
                     listOf(
                         ThemeMode.SYSTEM to stringResource(R.string.settings_option_auto),
+                        ThemeMode.SUNRISE_SUNSET to stringResource(R.string.settings_theme_sunrise_sunset),
                         ThemeMode.LIGHT to stringResource(R.string.settings_theme_light),
                         ThemeMode.DARK to stringResource(R.string.settings_theme_dark),
                     ),
@@ -119,7 +93,6 @@ internal fun AppearanceSection(
                 shapes = shapes,
             )
         }
-        // The plain Light / Dark override that turning the Match switch off reveals.
         animatedItem(visible = uiState.display.mapStyle != MapStyleSetting.AUTO) { shapes ->
             ChoiceRow(
                 title = stringResource(R.string.settings_group_map_style),
@@ -143,7 +116,6 @@ internal fun AppearanceSection(
                         MapColorScheme.POSITRON to stringResource(R.string.settings_map_scheme_positron),
                         MapColorScheme.BRIGHT to stringResource(R.string.settings_map_scheme_bright),
                         MapColorScheme.LIBERTY to stringResource(R.string.settings_map_scheme_liberty),
-                        MapColorScheme.CUSTOM to stringResource(R.string.settings_map_scheme_custom),
                     ),
                 selected = uiState.display.mapSchemeLight,
                 onSelect = { onAction(SettingsAction.SetMapSchemeLight(it)) },
@@ -161,190 +133,63 @@ internal fun AppearanceSection(
                             stringResource(R.string.settings_map_scheme_dark_matter),
                         MapColorScheme.DARK to stringResource(R.string.settings_map_scheme_dark),
                         MapColorScheme.FIORD to stringResource(R.string.settings_map_scheme_fiord),
-                        MapColorScheme.CUSTOM to stringResource(R.string.settings_map_scheme_custom),
                     ),
                 selected = uiState.display.mapSchemeDark,
                 onSelect = { onAction(SettingsAction.SetMapSchemeDark(it)) },
                 shapes = shapes,
             )
         }
-        animatedItem(visible = customSelected) { shapes ->
-            DrillInRow(
-                title = stringResource(R.string.settings_map_custom_style_url),
-                summary = mapCustomStyleUrlSummary(uiState.display.mapCustomStyleUrl),
-                onClick = { showStyleUrlDialog = true },
+    }
+    SettingsGroup {
+        item { shapes ->
+            ChoiceRow(
+                title = stringResource(R.string.settings_group_dock_position),
+                options =
+                    listOf(
+                        DockPosition.BOTTOM to stringResource(R.string.settings_dock_bottom),
+                        DockPosition.TOP to stringResource(R.string.settings_dock_top),
+                        DockPosition.LEFT to stringResource(R.string.settings_dock_left),
+                        DockPosition.RIGHT to stringResource(R.string.settings_dock_right),
+                    ),
+                selected = uiState.display.dockPosition,
+                onSelect = { onAction(SettingsAction.SetDockPosition(it)) },
                 shapes = shapes,
             )
         }
-    }
-    // A sibling of the rows, as in MapSection.
-    if (showStyleUrlDialog) {
-        TextEntryDialog(
-            title = stringResource(R.string.settings_map_custom_style_url),
-            hint = stringResource(R.string.settings_map_custom_style_url_hint),
-            initialValue = uiState.display.mapCustomStyleUrl,
-            saveLabel = stringResource(R.string.settings_map_custom_style_url_save),
-            clearLabel = stringResource(R.string.settings_map_custom_style_url_clear),
-            onSave = {
-                onAction(SettingsAction.SetMapCustomStyleUrl(it))
-                showStyleUrlDialog = false
-            },
-            onClear = {
-                onAction(SettingsAction.ClearMapCustomStyleUrl)
-                showStyleUrlDialog = false
-            },
-            onDismiss = { showStyleUrlDialog = false },
-            isValid = ::isHttpsUrl,
-            flagsInvalid = true,
-        )
-    }
-    SettingsExpandableGroup(
-        header = stringResource(R.string.settings_subheader_glass),
-        summary =
-            asciiStringResource(
-                R.string.settings_expandable_glass_summary,
-                uiState.display.glassBlurRadius,
-                uiState.display.glassTintScale,
-            ),
-    ) {
-        item { shapes ->
-            SliderRow(
-                title = stringResource(R.string.settings_group_glass_blur),
-                valueLabel = asciiStringResource(R.string.settings_glass_blur_value, uiState.display.glassBlurRadius),
-                value = uiState.display.glassBlurRadius,
-                range = MIN_GLASS_BLUR..MAX_GLASS_BLUR,
-                onValueChange = { onAction(SettingsAction.SetGlassBlurRadius(it)) },
-                shapes = shapes,
-            )
-        }
-        item { shapes ->
-            SliderRow(
-                title = stringResource(R.string.settings_group_glass_opacity),
-                valueLabel = asciiStringResource(R.string.settings_glass_opacity_value, uiState.display.glassTintScale),
-                value = uiState.display.glassTintScale,
-                range = MIN_GLASS_OPACITY..MAX_GLASS_OPACITY,
-                onValueChange = { onAction(SettingsAction.SetGlassTintScale(it)) },
+        animatedItem(visible = uiState.display.dockPosition.hostsHorizontalBar) { shapes ->
+            ChoiceRow(
+                title = stringResource(R.string.settings_group_dock_width),
+                options =
+                    listOf(
+                        DockWidth.COMPACT to stringResource(R.string.settings_dock_width_compact),
+                        DockWidth.EXTENDED to stringResource(R.string.settings_dock_width_extended),
+                    ),
+                selected = uiState.display.dockWidth,
+                onSelect = { onAction(SettingsAction.SetDockWidth(it)) },
                 shapes = shapes,
             )
         }
         item { shapes ->
             SwitchRow(
-                title = stringResource(R.string.settings_group_glass_border),
-                checked = uiState.display.glassShowBorder,
-                onCheckedChange = { onAction(SettingsAction.SetGlassShowBorder(it)) },
+                title = stringResource(R.string.settings_group_dock_status),
+                checked = uiState.dock.showStatusIndicators,
+                onCheckedChange = { onAction(SettingsAction.SetShowDockStatusIndicators(it)) },
                 shapes = shapes,
+                summary = stringResource(R.string.settings_dock_status_summary),
             )
         }
         item { shapes ->
-            SwitchRow(
-                title = stringResource(R.string.settings_group_glass_shadow),
-                checked = uiState.display.glassShadowEnabled,
-                onCheckedChange = { onAction(SettingsAction.SetGlassShadowEnabled(it)) },
-                shapes = shapes,
-            )
-        }
-        // The intensity / size sliders only apply while the shadow is on; gate them
-        // like the map-scheme rows above so inert controls do not clutter the sheet.
-        animatedItem(visible = uiState.display.glassShadowEnabled) { shapes ->
-            SliderRow(
-                title = stringResource(R.string.settings_group_glass_shadow_intensity),
-                valueLabel =
-                    asciiStringResource(
-                        R.string.settings_glass_shadow_intensity_value,
-                        uiState.display.glassShadowIntensity,
-                    ),
-                value = uiState.display.glassShadowIntensity,
-                range = MIN_GLASS_SHADOW_INTENSITY..MAX_GLASS_SHADOW_INTENSITY,
-                onValueChange = { onAction(SettingsAction.SetGlassShadowIntensity(it)) },
-                shapes = shapes,
-            )
-        }
-        animatedItem(visible = uiState.display.glassShadowEnabled) { shapes ->
-            SliderRow(
-                title = stringResource(R.string.settings_group_glass_shadow_size),
-                valueLabel =
-                    asciiStringResource(R.string.settings_glass_shadow_size_value, uiState.display.glassShadowSizeDp),
-                value = uiState.display.glassShadowSizeDp,
-                range = MIN_GLASS_SHADOW_SIZE..MAX_GLASS_SHADOW_SIZE,
-                onValueChange = { onAction(SettingsAction.SetGlassShadowSizeDp(it)) },
-                shapes = shapes,
-            )
-        }
-    }
-    SettingsExpandableGroup(
-        header = stringResource(R.string.settings_subheader_fonts),
-        summary =
-            asciiStringResource(
-                R.string.settings_expandable_fonts_summary,
-                uiState.latinFont ?: stringResource(R.string.settings_font_system),
-                uiState.display.fontBaseSizeSp,
-            ),
-    ) {
-        item { shapes ->
-            DrillInRow(
-                title = stringResource(R.string.settings_group_font_latin),
-                summary = uiState.latinFont ?: stringResource(R.string.settings_font_system),
-                onClick = { onOpenFontPicker(FontSlot.LATIN) },
-                shapes = shapes,
-            )
-        }
-        item { shapes ->
-            DrillInRow(
-                title = stringResource(R.string.settings_group_font_cjk),
-                summary = uiState.cjkFont ?: stringResource(R.string.settings_font_system),
-                onClick = { onOpenFontPicker(FontSlot.CJK) },
-                shapes = shapes,
-            )
-        }
-        item { shapes ->
-            SliderRow(
-                title = stringResource(R.string.settings_group_font_size),
-                valueLabel = asciiStringResource(R.string.settings_font_size_value, uiState.display.fontBaseSizeSp),
-                value = uiState.display.fontBaseSizeSp,
-                range = MIN_FONT_SIZE..MAX_FONT_SIZE,
-                onValueChange = { onAction(SettingsAction.SetFontBaseSizeSp(it)) },
-                shapes = shapes,
-            )
-        }
-        item { shapes ->
-            SliderRow(
-                title = stringResource(R.string.settings_group_font_weight),
-                // Show the resulting body (normal-tier) weight number, resolved through the
-                // same FemtoWeights.of ladder the theme applies, rather than re-deriving it.
-                valueLabel =
-                    asciiStringResource(
-                        R.string.settings_font_weight_value,
-                        FemtoWeights.of(uiState.display.fontWeightStep).normal.weight,
-                    ),
-                value = uiState.display.fontWeightStep,
-                range = MIN_FONT_WEIGHT_STEP..MAX_FONT_WEIGHT_STEP,
-                onValueChange = { onAction(SettingsAction.SetFontWeightStep(it)) },
-                shapes = shapes,
-            )
-        }
-        item { shapes ->
-            SliderRow(
-                title = stringResource(R.string.settings_group_font_spacing),
-                valueLabel =
-                    asciiStringResource(
-                        R.string.settings_font_spacing_value,
-                        uiState.display.fontLetterSpacingCentiEm / CENTI_EM_PER_EM,
-                    ),
-                value = uiState.display.fontLetterSpacingCentiEm,
-                range = MIN_FONT_SPACING..MAX_FONT_SPACING,
-                onValueChange = { onAction(SettingsAction.SetFontLetterSpacingCentiEm(it)) },
+            ConfirmedActionRow(
+                title = stringResource(R.string.settings_reset_dock),
+                confirmTitle = stringResource(R.string.settings_reset_dock_confirm_title),
+                confirmMessage = stringResource(R.string.settings_reset_dock_confirm_message),
+                onConfirm = { onAction(SettingsAction.ResetDock) },
                 shapes = shapes,
             )
         }
     }
 }
 
-// Theme stays the one primary light/dark control; this is the map's secondary,
-// clearly-subordinate override. Checked (the default) means mapStyle == AUTO,
-// which already follows the app's resolved theme (LocalFemtoDarkTheme). Turning
-// it off freezes the map at whatever the app currently renders (no visual jump at
-// the instant of toggling) and reveals the plain Light/Dark choice below it for
-// further manual override.
 @Composable
 private fun MapThemeMatchRow(
     mapStyle: MapStyleSetting,
@@ -371,9 +216,6 @@ private fun MapThemeMatchRow(
     )
 }
 
-// The accent picker: a title over a horizontally-scrolling row of color swatches.
-// Selecting a swatch applies its seed immediately, so the picker (and the whole
-// app) recolors live. DYNAMIC keeps Material You wallpaper color.
 @Composable
 private fun AccentRow(
     selected: AccentColor,
@@ -399,10 +241,6 @@ private fun AccentRow(
     }
 }
 
-// One accent swatch: a >= MinTouchTarget tap target around a circular color chip.
-// A preset shows its seed; DYNAMIC shows a sweep gradient to read as "automatic".
-// The selected chip grows and gains an onSurface ring (color-agnostic, unlike a
-// tinted check that could vanish on a light seed).
 @Composable
 private fun AccentSwatch(
     accent: AccentColor,
@@ -444,8 +282,6 @@ private fun AccentSwatch(
     }
 }
 
-// The human-readable label for an accent, used as each swatch's content
-// description (the swatches are color-only, so they need an accessible name).
 private fun AccentColor.labelRes(): Int =
     when (this) {
         AccentColor.DYNAMIC -> R.string.settings_accent_dynamic
@@ -458,9 +294,3 @@ private fun AccentColor.labelRes(): Int =
         AccentColor.VIOLET -> R.string.settings_accent_violet
         AccentColor.PINK -> R.string.settings_accent_pink
     }
-
-@Composable
-private fun mapCustomStyleUrlSummary(url: String): String =
-    styleUrlShownPartOrNull(url)
-        ?.let { stringResource(R.string.settings_map_custom_style_url_set, it) }
-        ?: stringResource(R.string.settings_map_custom_style_url_unset)

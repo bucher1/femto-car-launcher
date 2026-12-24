@@ -25,7 +25,7 @@ internal enum class SettingsCategoryId(
 ) {
     APPEARANCE(R.string.settings_section_appearance, SettingsSectionId.APPEARANCE),
     SCREEN(R.string.settings_section_screen, SettingsSectionId.SCREEN),
-    UNITS(R.string.settings_section_units, SettingsSectionId.UNITS),
+    UNITS(R.string.settings_section_clock, SettingsSectionId.UNITS),
     MAP(R.string.settings_section_map, SettingsSectionId.MAP),
     NAVIGATION(R.string.settings_section_navigation, SettingsSectionId.NAVIGATION),
     LOCATION(R.string.settings_section_location, SettingsSectionId.LOCATION),
@@ -42,5 +42,11 @@ internal enum class SettingsCategoryId(
  * settings would describe features that are not there, as the Map category's
  * Routing data row would.
  */
-internal fun visibleSettingsCategories(uiState: SettingsUiState): List<SettingsCategoryId> =
-    SettingsCategoryId.entries.filter { it != SettingsCategoryId.NAVIGATION || uiState.routingData != null }
+internal fun visibleSettingsCategories(): List<SettingsCategoryId> =
+    listOf(
+        SettingsCategoryId.APPEARANCE,
+        SettingsCategoryId.UNITS,
+        SettingsCategoryId.PANELS,
+        SettingsCategoryId.MAP,
+        SettingsCategoryId.SYSTEM,
+    )

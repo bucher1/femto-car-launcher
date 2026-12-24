@@ -1,5 +1,6 @@
 package io.github.seijikohara.femto.data.geocoding
 
+import android.content.SharedPreferences
 import android.location.Location
 import android.util.Log
 import io.github.seijikohara.femto.data.common.runCatchingUnlessCancelled
@@ -32,6 +33,9 @@ internal class ReverseGeocoderRepository(
     // Injectable clock so the request throttle is deterministic under a test
     // dispatcher's virtual time. Production reads the wall clock.
     private val nowMs: () -> Long = System::currentTimeMillis,
+    // Optional persistent fallback store so cold boots in offline garages
+    // still display the last resolved area while within FALLBACK_MAX_DISTANCE_M.
+    private val persistedPrefs: SharedPreferences? = null,
 ) {
     // Per-bucket cache keyed by the 100 m bucket (lat/lon rounded to 3
     // decimals). A revisited bucket returns the cached address without a
@@ -47,7 +51,7 @@ internal class ReverseGeocoderRepository(
         object : LinkedHashMap<String, CacheEntry>(MAX_ENTRIES, LOAD_FACTOR, true) {
             override fun removeEldestEntry(eldest: Map.Entry<String, CacheEntry>): Boolean = size > MAX_ENTRIES
         }
-    private var lastResult: ResolvedFallback? = null
+    private var lastResult: ResolvedFallback? = loadPersistedFallback()
     private var lastRequestAtMs: Long? = null
 
     // Serialises resolve: the flow runs on the IO pool where overlapping
@@ -92,6 +96,7 @@ internal class ReverseGeocoderRepository(
                 ?.also {
                     cache[key] = CacheEntry(it, nowMs())
                     lastResult = ResolvedFallback(it, location)
+                    persistFallback(it, location)
                 }
                 ?: fallbackFor(location)
         }
@@ -105,6 +110,37 @@ internal class ReverseGeocoderRepository(
         lastResult
             ?.takeIf { it.resolvedAt.distanceTo(location) <= FALLBACK_MAX_DISTANCE_M }
             ?.address
+
+    private fun loadPersistedFallback(): ResolvedFallback? {
+        val prefs = persistedPrefs ?: return null
+        val locality = prefs.getString(PREF_LOCALITY, null) ?: return null
+        val latBits = prefs.getLong(PREF_LAT_BITS, Long.MIN_VALUE)
+        val lonBits = prefs.getLong(PREF_LON_BITS, Long.MIN_VALUE)
+        if (latBits == Long.MIN_VALUE || lonBits == Long.MIN_VALUE) return null
+        val region = prefs.getString(PREF_REGION, null)
+        val line = prefs.getString(PREF_LINE, null).orEmpty()
+        val loc =
+            Location("persisted_address").apply {
+                latitude = Double.fromBits(latBits)
+                longitude = Double.fromBits(lonBits)
+            }
+        return ResolvedFallback(ShortAddress(locality = locality, region = region, line = line), loc)
+    }
+
+    private fun persistFallback(
+        address: ShortAddress,
+        location: Location,
+    ) {
+        val prefs = persistedPrefs ?: return
+        prefs
+            .edit()
+            .putString(PREF_LOCALITY, address.locality)
+            .putString(PREF_REGION, address.region)
+            .putString(PREF_LINE, address.line)
+            .putLong(PREF_LAT_BITS, location.latitude.toRawBits())
+            .putLong(PREF_LON_BITS, location.longitude.toRawBits())
+            .apply()
+    }
 
     // Return the cached address only while it is within the TTL window. A
     // stale entry is dropped so the next visit re-queries and can recover from
@@ -172,5 +208,10 @@ internal class ReverseGeocoderRepository(
         // Re-resolve a bucket after a day so a stale or low-quality first
         // geocode recovers without restarting the process.
         const val TTL_MS = 24L * 60L * 60L * 1_000L
+        private const val PREF_LOCALITY = "last_locality"
+        private const val PREF_REGION = "last_region"
+        private const val PREF_LINE = "last_line"
+        private const val PREF_LAT_BITS = "last_lat_bits"
+        private const val PREF_LON_BITS = "last_lon_bits"
     }
 }

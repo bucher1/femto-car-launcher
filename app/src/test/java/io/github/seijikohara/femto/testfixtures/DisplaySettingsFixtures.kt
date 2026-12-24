@@ -3,6 +3,8 @@ package io.github.seijikohara.femto.testfixtures
 import io.github.seijikohara.femto.data.display.AccentColor
 import io.github.seijikohara.femto.data.display.AssistantLaunchSetting
 import io.github.seijikohara.femto.data.display.ClockSetting
+import io.github.seijikohara.femto.data.display.ClockStyle
+import io.github.seijikohara.femto.data.display.DashboardLayoutStyle
 import io.github.seijikohara.femto.data.display.DisplayPreferences
 import io.github.seijikohara.femto.data.display.DisplaySettings
 import io.github.seijikohara.femto.data.display.DisplaySettingsStore
@@ -41,7 +43,9 @@ internal suspend fun DisplaySettingsStore.mutateAllAwayFromDefault(): DisplaySet
     setTemperatureUnit(TemperatureUnitSetting.FAHRENHEIT)
     setClock(ClockSetting.TWENTY_FOUR_HOUR)
     setShowClockSeconds(true)
-    setClockShowDate(true)
+    setClockShowDate(false)
+    setClockStyle(ClockStyle.TWO_TONE_SPLIT)
+    setDashboardLayout(DashboardLayoutStyle.COCKPIT_HUD)
     setFullscreen(FullscreenSetting.OFF)
     setDockPosition(DockPosition.LEFT)
     setDockWidth(DockWidth.EXTENDED)
@@ -58,7 +62,7 @@ internal suspend fun DisplaySettingsStore.mutateAllAwayFromDefault(): DisplaySet
     setMapZoom(MAX_MAP_ZOOM)
     setMapNorthUp(true)
     setMapMarkerPos(10)
-    setMap3dBuildings(false)
+    setMap3dBuildings(true)
     setMapTerrain(true)
     setGlassBlurRadius(5)
     setGlassTintScale(90)
@@ -69,15 +73,18 @@ internal suspend fun DisplaySettingsStore.mutateAllAwayFromDefault(): DisplaySet
     setFontBaseSizeSp(20)
     setFontWeightStep(2)
     setFontLetterSpacingCentiEm(8)
-    setShowCalendar(false)
+    setShowCalendar(true)
     setShowWeather(true)
     setShowMusic(false)
     setCalendarDateOnly(true)
     setMusicSpectrum(true)
-    setMusicShowAlbum(false)
+    setMusicShowAlbum(true)
     setMusicShowArt(false)
     setMusicAutoHideWhenIdle(false)
     setMusicAutoHideDelaySeconds(30)
+    setMusicAmbientGlow(false)
+    setMusicShowProgress(false)
+    setMinimalSpeedometer(false)
     setMapBackend(MapBackend.GOOGLEMAPS)
     setGoogleMapsApiKey("mutated-key")
     setGoogleMapsMapId("mutated-id")

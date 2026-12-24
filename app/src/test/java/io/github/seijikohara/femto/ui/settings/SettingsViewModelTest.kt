@@ -398,6 +398,7 @@ class SettingsViewModelTest {
                     clock = default.clock,
                     showClockSeconds = default.showClockSeconds,
                     clockShowDate = default.clockShowDate,
+                    clockStyle = default.clockStyle,
                     showCalendar = default.showCalendar,
                     showWeather = default.showWeather,
                     showMusic = default.showMusic,
@@ -407,6 +408,9 @@ class SettingsViewModelTest {
                     musicShowArt = default.musicShowArt,
                     musicAutoHideWhenIdle = default.musicAutoHideWhenIdle,
                     musicAutoHideDelaySeconds = default.musicAutoHideDelaySeconds,
+                    musicAmbientGlow = default.musicAmbientGlow,
+                    musicShowProgress = default.musicShowProgress,
+                    minimalSpeedometer = default.minimalSpeedometer,
                 ),
                 store.settings.first(),
             )

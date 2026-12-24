@@ -44,6 +44,7 @@ internal enum class SettingsSectionId(
     ),
     SCREEN(
         setOf(
+            DisplayPreferences.DASHBOARD_LAYOUT_KEY,
             DisplayPreferences.UI_SCALE_KEY,
             DisplayPreferences.ORIENTATION_KEY,
             DisplayPreferences.FULLSCREEN_KEY,
@@ -62,6 +63,7 @@ internal enum class SettingsSectionId(
             DisplayPreferences.CLOCK_KEY,
             DisplayPreferences.SHOW_CLOCK_SECONDS_KEY,
             DisplayPreferences.CLOCK_SHOW_DATE_KEY,
+            DisplayPreferences.CLOCK_STYLE_KEY,
         ),
     ),
     MAP(
@@ -103,6 +105,9 @@ internal enum class SettingsSectionId(
             DisplayPreferences.MUSIC_SHOW_ART_KEY,
             DisplayPreferences.MUSIC_AUTO_HIDE_WHEN_IDLE_KEY,
             DisplayPreferences.MUSIC_AUTO_HIDE_DELAY_SEC_KEY,
+            DisplayPreferences.MUSIC_AMBIENT_GLOW_KEY,
+            DisplayPreferences.MUSIC_SHOW_PROGRESS_KEY,
+            DisplayPreferences.MINIMAL_SPEEDOMETER_KEY,
         ),
     ),
 

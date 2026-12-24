@@ -355,6 +355,14 @@ internal class SettingsViewModel(
                     displayPreferences.setClockShowDate(action.value)
                 }
 
+                is SettingsAction.SetClockStyle -> {
+                    displayPreferences.setClockStyle(action.value)
+                }
+
+                is SettingsAction.SetDashboardLayout -> {
+                    displayPreferences.setDashboardLayout(action.value)
+                }
+
                 is SettingsAction.SetFullscreen -> {
                     displayPreferences.setFullscreen(action.value)
                 }
@@ -501,6 +509,18 @@ internal class SettingsViewModel(
 
                 is SettingsAction.SetMusicAutoHideDelaySeconds -> {
                     displayPreferences.setMusicAutoHideDelaySeconds(action.value)
+                }
+
+                is SettingsAction.SetMusicAmbientGlow -> {
+                    displayPreferences.setMusicAmbientGlow(action.value)
+                }
+
+                is SettingsAction.SetMusicShowProgress -> {
+                    displayPreferences.setMusicShowProgress(action.value)
+                }
+
+                is SettingsAction.SetMinimalSpeedometer -> {
+                    displayPreferences.setMinimalSpeedometer(action.value)
                 }
 
                 is SettingsAction.SetLocationQuality -> {

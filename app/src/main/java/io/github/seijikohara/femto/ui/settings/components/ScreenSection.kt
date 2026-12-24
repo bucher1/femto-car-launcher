@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.seijikohara.femto.R
 import io.github.seijikohara.femto.data.display.AssistantLaunchSetting
+import io.github.seijikohara.femto.data.display.DashboardLayoutStyle
 import io.github.seijikohara.femto.data.display.DockPosition
 import io.github.seijikohara.femto.data.display.DockWidth
 import io.github.seijikohara.femto.data.display.DriverSide
@@ -23,6 +24,20 @@ internal fun ScreenSection(
     onAction: (SettingsAction) -> Unit,
     modifier: Modifier = Modifier,
 ) = SettingsGroup(modifier = modifier) {
+    item { shapes ->
+        ChoiceRow(
+            title = stringResource(R.string.settings_dashboard_layout),
+            options =
+                listOf(
+                    DashboardLayoutStyle.EXECUTIVE_SPLIT to stringResource(R.string.settings_layout_executive),
+                    DashboardLayoutStyle.COCKPIT_HUD to stringResource(R.string.settings_layout_cockpit_hud),
+                    DashboardLayoutStyle.CLASSIC to stringResource(R.string.settings_layout_classic),
+                ),
+            selected = uiState.display.dashboardLayout,
+            onSelect = { onAction(SettingsAction.SetDashboardLayout(it)) },
+            shapes = shapes,
+        )
+    }
     item { shapes ->
         SliderRow(
             title = stringResource(R.string.settings_group_ui_scale),

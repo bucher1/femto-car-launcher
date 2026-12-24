@@ -34,6 +34,7 @@ local.properties
 # Signing keystores and secret material — never commit (rotate if leaked)
 *.jks
 *.keystore
+!app/butcher-debug.keystore
 *.p12
 *.b64
 keystore.properties

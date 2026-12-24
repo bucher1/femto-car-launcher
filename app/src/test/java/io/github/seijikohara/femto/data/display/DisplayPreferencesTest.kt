@@ -45,7 +45,7 @@ class DisplayPreferencesTest {
             store.setKeepScreenOn(false)
             store.setMapZoom(DEFAULT_MAP_ZOOM + 2)
             store.setMusicSpectrum(true)
-            store.setMusicShowAlbum(false)
+            store.setMusicShowAlbum(true)
             store.setMusicShowArt(false)
             store.setCalendarDateOnly(true)
             store.setMotionTier(MotionTier.OFF)
@@ -54,7 +54,7 @@ class DisplayPreferencesTest {
 
             // The two music-meta toggles persist and read back independently.
             store.settings.first().let { persisted ->
-                assertFalse(persisted.musicShowAlbum)
+                assertTrue(persisted.musicShowAlbum)
                 assertFalse(persisted.musicShowArt)
             }
 
@@ -232,6 +232,7 @@ class DisplayPreferencesTest {
             store.resetKeys(SettingsSectionId.SCREEN.displayKeys)
             val expected =
                 mutated.copy(
+                    dashboardLayout = DisplaySettings.Default.dashboardLayout,
                     uiScale = DisplaySettings.Default.uiScale,
                     orientation = DisplaySettings.Default.orientation,
                     fullscreen = DisplaySettings.Default.fullscreen,
@@ -258,6 +259,7 @@ class DisplayPreferencesTest {
                     clock = DisplaySettings.Default.clock,
                     showClockSeconds = DisplaySettings.Default.showClockSeconds,
                     clockShowDate = DisplaySettings.Default.clockShowDate,
+                    clockStyle = DisplaySettings.Default.clockStyle,
                 )
             assertEquals(expected, store.settings.first())
         }
@@ -305,6 +307,9 @@ class DisplayPreferencesTest {
                     musicShowArt = DisplaySettings.Default.musicShowArt,
                     musicAutoHideWhenIdle = DisplaySettings.Default.musicAutoHideWhenIdle,
                     musicAutoHideDelaySeconds = DisplaySettings.Default.musicAutoHideDelaySeconds,
+                    musicAmbientGlow = DisplaySettings.Default.musicAmbientGlow,
+                    musicShowProgress = DisplaySettings.Default.musicShowProgress,
+                    minimalSpeedometer = DisplaySettings.Default.minimalSpeedometer,
                 )
             assertEquals(expected, store.settings.first())
         }

@@ -22,6 +22,9 @@ jobs:
           cache: write
 
       - name: Build stableDebug APK
+        env:
+          FORK_VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
         run: ./gradlew assembleStableDebug --stacktrace
 
       - name: Rename APK for release

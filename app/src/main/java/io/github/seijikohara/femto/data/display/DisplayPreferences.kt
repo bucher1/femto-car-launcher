@@ -51,6 +51,10 @@ internal interface DisplaySettingsStore {
 
     suspend fun setClockShowDate(value: Boolean)
 
+    suspend fun setClockStyle(value: ClockStyle)
+
+    suspend fun setDashboardLayout(value: DashboardLayoutStyle)
+
     suspend fun setFullscreen(value: FullscreenSetting)
 
     suspend fun setDockPosition(value: DockPosition)
@@ -133,6 +137,12 @@ internal interface DisplaySettingsStore {
 
     suspend fun setMusicAutoHideDelaySeconds(value: Int)
 
+    suspend fun setMusicAmbientGlow(value: Boolean)
+
+    suspend fun setMusicShowProgress(value: Boolean)
+
+    suspend fun setMinimalSpeedometer(value: Boolean)
+
     suspend fun setMapBackend(value: MapBackend)
 
     suspend fun setGoogleMapsApiKey(value: String)
@@ -187,6 +197,8 @@ internal class DisplayPreferences(
                     clock = prefs[CLOCK_KEY].toEnumOr(d.clock),
                     showClockSeconds = prefs[SHOW_CLOCK_SECONDS_KEY] ?: d.showClockSeconds,
                     clockShowDate = prefs[CLOCK_SHOW_DATE_KEY] ?: d.clockShowDate,
+                    clockStyle = prefs[CLOCK_STYLE_KEY].toEnumOr(d.clockStyle),
+                    dashboardLayout = prefs[DASHBOARD_LAYOUT_KEY].toEnumOr(d.dashboardLayout),
                     fullscreen = prefs[FULLSCREEN_KEY].toEnumOr(d.fullscreen),
                     dockPosition = prefs[DOCK_POSITION_KEY].toEnumOr(d.dockPosition),
                     dockWidth = prefs[DOCK_WIDTH_KEY].toEnumOr(d.dockWidth),
@@ -224,6 +236,9 @@ internal class DisplayPreferences(
                     musicAutoHideDelaySeconds =
                         (prefs[MUSIC_AUTO_HIDE_DELAY_SEC_KEY] ?: d.musicAutoHideDelaySeconds)
                             .coerceIn(MIN_MUSIC_AUTO_HIDE_DELAY_SEC, MAX_MUSIC_AUTO_HIDE_DELAY_SEC),
+                    musicAmbientGlow = prefs[MUSIC_AMBIENT_GLOW_KEY] ?: d.musicAmbientGlow,
+                    musicShowProgress = prefs[MUSIC_SHOW_PROGRESS_KEY] ?: d.musicShowProgress,
+                    minimalSpeedometer = prefs[MINIMAL_SPEEDOMETER_KEY] ?: d.minimalSpeedometer,
                     mapBackend = prefs[MAP_BACKEND_KEY].toEnumOr(d.mapBackend),
                     googleMapsApiKey = prefs[GOOGLE_MAPS_API_KEY_KEY] ?: d.googleMapsApiKey,
                     googleMapsMapId = prefs[GOOGLE_MAPS_MAP_ID_KEY] ?: d.googleMapsMapId,
@@ -262,6 +277,14 @@ internal class DisplayPreferences(
 
     override suspend fun setClockShowDate(value: Boolean) {
         context.displayDataStore.editOrLog(TAG) { it[CLOCK_SHOW_DATE_KEY] = value }
+    }
+
+    override suspend fun setClockStyle(value: ClockStyle) {
+        context.displayDataStore.editOrLog(TAG) { it[CLOCK_STYLE_KEY] = value.name }
+    }
+
+    override suspend fun setDashboardLayout(value: DashboardLayoutStyle) {
+        context.displayDataStore.editOrLog(TAG) { it[DASHBOARD_LAYOUT_KEY] = value.name }
     }
 
     override suspend fun setFullscreen(value: FullscreenSetting) {
@@ -422,6 +445,18 @@ internal class DisplayPreferences(
         context.displayDataStore.editOrLog(TAG) { it[MUSIC_AUTO_HIDE_DELAY_SEC_KEY] = clamped }
     }
 
+    override suspend fun setMusicAmbientGlow(value: Boolean) {
+        context.displayDataStore.editOrLog(TAG) { it[MUSIC_AMBIENT_GLOW_KEY] = value }
+    }
+
+    override suspend fun setMusicShowProgress(value: Boolean) {
+        context.displayDataStore.editOrLog(TAG) { it[MUSIC_SHOW_PROGRESS_KEY] = value }
+    }
+
+    override suspend fun setMinimalSpeedometer(value: Boolean) {
+        context.displayDataStore.editOrLog(TAG) { it[MINIMAL_SPEEDOMETER_KEY] = value }
+    }
+
     override suspend fun setMapBackend(value: MapBackend) {
         context.displayDataStore.editOrLog(TAG) { it[MAP_BACKEND_KEY] = value.name }
     }
@@ -479,6 +514,8 @@ internal class DisplayPreferences(
         val CLOCK_KEY = stringPreferencesKey("clock")
         val SHOW_CLOCK_SECONDS_KEY = booleanPreferencesKey("show_clock_seconds")
         val CLOCK_SHOW_DATE_KEY = booleanPreferencesKey("clock_show_date")
+        val CLOCK_STYLE_KEY = stringPreferencesKey("clock_style")
+        val DASHBOARD_LAYOUT_KEY = stringPreferencesKey("dashboard_layout")
         val FULLSCREEN_KEY = stringPreferencesKey("fullscreen")
         val DOCK_POSITION_KEY = stringPreferencesKey("dock_position")
         val DOCK_WIDTH_KEY = stringPreferencesKey("dock_width")
@@ -514,6 +551,9 @@ internal class DisplayPreferences(
         val MUSIC_SHOW_ART_KEY = booleanPreferencesKey("music_show_art")
         val MUSIC_AUTO_HIDE_WHEN_IDLE_KEY = booleanPreferencesKey("music_auto_hide_when_idle")
         val MUSIC_AUTO_HIDE_DELAY_SEC_KEY = intPreferencesKey("music_auto_hide_delay_sec")
+        val MUSIC_AMBIENT_GLOW_KEY = booleanPreferencesKey("music_ambient_glow")
+        val MUSIC_SHOW_PROGRESS_KEY = booleanPreferencesKey("music_show_progress")
+        val MINIMAL_SPEEDOMETER_KEY = booleanPreferencesKey("minimal_speedometer")
         val MAP_BACKEND_KEY = stringPreferencesKey("map_backend")
         val GOOGLE_MAPS_API_KEY_KEY = stringPreferencesKey("google_maps_api_key")
         val GOOGLE_MAPS_MAP_ID_KEY = stringPreferencesKey("google_maps_map_id")
@@ -545,6 +585,8 @@ internal class DisplayPreferences(
                 CLOCK_KEY,
                 SHOW_CLOCK_SECONDS_KEY,
                 CLOCK_SHOW_DATE_KEY,
+                CLOCK_STYLE_KEY,
+                DASHBOARD_LAYOUT_KEY,
                 FULLSCREEN_KEY,
                 DOCK_POSITION_KEY,
                 DOCK_WIDTH_KEY,
@@ -580,6 +622,9 @@ internal class DisplayPreferences(
                 MUSIC_SHOW_ART_KEY,
                 MUSIC_AUTO_HIDE_WHEN_IDLE_KEY,
                 MUSIC_AUTO_HIDE_DELAY_SEC_KEY,
+                MUSIC_AMBIENT_GLOW_KEY,
+                MUSIC_SHOW_PROGRESS_KEY,
+                MINIMAL_SPEEDOMETER_KEY,
                 MAP_BACKEND_KEY,
                 GOOGLE_MAPS_API_KEY_KEY,
                 GOOGLE_MAPS_MAP_ID_KEY,

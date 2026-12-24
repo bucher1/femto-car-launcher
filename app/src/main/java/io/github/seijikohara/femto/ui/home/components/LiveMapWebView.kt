@@ -36,6 +36,12 @@ internal fun createLiveMapWebView(
         // times before HWUI submits the frame (#456). A hardware layer renders the
         // page once per frame; the on-screen map and the glass sample its texture.
         setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        // Steering-wheel media keys exit touch mode and trigger Android's
+        // orange default focus border around the WebView; suppress focus
+        // chrome while keeping touch pan/zoom/tap gestures active.
+        defaultFocusHighlightEnabled = false
+        isFocusable = false
+        isFocusableInTouchMode = false
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         // Keep rasterizing while attached but not yet visible (the Compose

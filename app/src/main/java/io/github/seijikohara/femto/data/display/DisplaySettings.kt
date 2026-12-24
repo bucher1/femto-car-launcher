@@ -3,7 +3,7 @@ package io.github.seijikohara.femto.data.display
 import io.github.seijikohara.femto.data.map.offline.OfflineStorageLimit
 
 /** Light / dark / follow-system theme choice. */
-internal enum class ThemeMode { SYSTEM, LIGHT, DARK }
+internal enum class ThemeMode { SYSTEM, SUNRISE_SUNSET, LIGHT, DARK }
 
 /** Speed/distance unit: follow the locale, or force metric / imperial. */
 internal enum class SpeedUnitSetting { AUTO, KILOMETERS, MILES }
@@ -13,6 +13,20 @@ internal enum class TemperatureUnitSetting { AUTO, CELSIUS, FAHRENHEIT }
 
 /** Clock: follow the system 12/24h setting, or force 12h / 24h. */
 internal enum class ClockSetting { AUTO, TWELVE_HOUR, TWENTY_FOUR_HOUR }
+
+/** Visual layout preset for the dashboard overlays. */
+internal enum class DashboardLayoutStyle { CLASSIC, EXECUTIVE_SPLIT, COCKPIT_HUD }
+
+/** Visual presentation style for the top-left dashboard clock overlay. */
+internal enum class ClockStyle {
+    CALENDAR_BAR,
+    CLASSIC,
+    INLINE_SPLIT,
+    TWO_TONE_SPLIT,
+    ACCENT_BAR_HUD,
+    FLOATING_HUD,
+    COMPACT_CHIP,
+}
 
 /**
  * App accent: [DYNAMIC] keeps Material You wallpaper-derived color (the default);
@@ -195,6 +209,8 @@ internal data class DisplaySettings(
     // per-second.
     val showClockSeconds: Boolean,
     val clockShowDate: Boolean,
+    val clockStyle: ClockStyle,
+    val dashboardLayout: DashboardLayoutStyle,
     val fullscreen: FullscreenSetting,
     // Which screen edge hosts the dashboard dock; BOTTOM is the classic dock.
     val dockPosition: DockPosition,
@@ -280,6 +296,9 @@ internal data class DisplaySettings(
     // actively playing, and ignore/clear last played tracks for passenger privacy.
     val musicAutoHideWhenIdle: Boolean,
     val musicAutoHideDelaySeconds: Int,
+    val musicAmbientGlow: Boolean,
+    val musicShowProgress: Boolean,
+    val minimalSpeedometer: Boolean,
     // Map backend: OSM (MapLibre + OpenFreeMap, free) or GOOGLEMAPS (requires a
     // user-supplied API key).
     val mapBackend: MapBackend,
@@ -323,11 +342,13 @@ internal data class DisplaySettings(
                 themeMode = ThemeMode.SYSTEM,
                 accentColor = AccentColor.DYNAMIC,
                 uiScale = UiScale.MEDIUM,
-                speedUnit = SpeedUnitSetting.AUTO,
-                temperatureUnit = TemperatureUnitSetting.AUTO,
-                clock = ClockSetting.AUTO,
+                speedUnit = SpeedUnitSetting.KILOMETERS,
+                temperatureUnit = TemperatureUnitSetting.CELSIUS,
+                clock = ClockSetting.TWELVE_HOUR,
                 showClockSeconds = false,
-                clockShowDate = false,
+                clockShowDate = true,
+                clockStyle = ClockStyle.CALENDAR_BAR,
+                dashboardLayout = DashboardLayoutStyle.EXECUTIVE_SPLIT,
                 fullscreen = FullscreenSetting.ON,
                 dockPosition = DockPosition.BOTTOM,
                 dockWidth = DockWidth.COMPACT,
@@ -343,7 +364,7 @@ internal data class DisplaySettings(
                 mapZoom = DEFAULT_MAP_ZOOM,
                 mapNorthUp = false,
                 mapMarkerPos = DEFAULT_MAP_MARKER_POS,
-                map3dBuildings = true,
+                map3dBuildings = false,
                 mapTerrain = false,
                 glassBlurRadius = DEFAULT_GLASS_BLUR_DP,
                 glassTintScale = DEFAULT_GLASS_TINT_SCALE,
@@ -354,15 +375,18 @@ internal data class DisplaySettings(
                 fontBaseSizeSp = DEFAULT_FONT_BASE_SIZE_SP,
                 fontWeightStep = DEFAULT_FONT_WEIGHT_STEP,
                 fontLetterSpacingCentiEm = DEFAULT_FONT_LETTER_SPACING_CENTI_EM,
-                showCalendar = true,
+                showCalendar = false,
                 showWeather = false,
                 showMusic = true,
                 calendarDateOnly = false,
                 musicSpectrum = false,
-                musicShowAlbum = true,
+                musicShowAlbum = false,
                 musicShowArt = true,
                 musicAutoHideWhenIdle = true,
                 musicAutoHideDelaySeconds = DEFAULT_MUSIC_AUTO_HIDE_DELAY_SEC,
+                musicAmbientGlow = true,
+                musicShowProgress = true,
+                minimalSpeedometer = true,
                 mapBackend = MapBackend.OSM,
                 googleMapsApiKey = "",
                 googleMapsMapId = "",

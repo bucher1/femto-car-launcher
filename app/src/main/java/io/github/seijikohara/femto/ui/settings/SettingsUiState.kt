@@ -5,6 +5,8 @@ import io.github.seijikohara.femto.data.calendar.CalendarInfo
 import io.github.seijikohara.femto.data.display.AccentColor
 import io.github.seijikohara.femto.data.display.AssistantLaunchSetting
 import io.github.seijikohara.femto.data.display.ClockSetting
+import io.github.seijikohara.femto.data.display.ClockStyle
+import io.github.seijikohara.femto.data.display.DashboardLayoutStyle
 import io.github.seijikohara.femto.data.display.DisplaySettings
 import io.github.seijikohara.femto.data.display.DockPosition
 import io.github.seijikohara.femto.data.display.DockWidth
@@ -173,6 +175,14 @@ internal sealed interface SettingsAction {
         val value: Boolean,
     ) : SettingsAction
 
+    data class SetClockStyle(
+        val value: ClockStyle,
+    ) : SettingsAction
+
+    data class SetDashboardLayout(
+        val value: DashboardLayoutStyle,
+    ) : SettingsAction
+
     data class SetFullscreen(
         val value: FullscreenSetting,
     ) : SettingsAction
@@ -320,6 +330,18 @@ internal sealed interface SettingsAction {
 
     data class SetMusicAutoHideDelaySeconds(
         val value: Int,
+    ) : SettingsAction
+
+    data class SetMusicAmbientGlow(
+        val value: Boolean,
+    ) : SettingsAction
+
+    data class SetMusicShowProgress(
+        val value: Boolean,
+    ) : SettingsAction
+
+    data class SetMinimalSpeedometer(
+        val value: Boolean,
     ) : SettingsAction
 
     data class SetLocationQuality(

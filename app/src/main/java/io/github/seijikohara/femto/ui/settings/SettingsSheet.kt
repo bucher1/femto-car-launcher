@@ -4,9 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.seijikohara.femto.ui.common.FemtoModalSheet
-import io.github.seijikohara.femto.ui.theme.FemtoDimens
 
 /**
  * Settings presented as a Material 3 [ModalBottomSheet] over the dashboard: the
@@ -64,13 +63,13 @@ internal fun SettingsSheetFrame(
 ) = FemtoModalSheet(
     onDismiss = onDismiss,
     fullscreen = fullscreen,
-    heightFraction = FemtoDimens.SettingsSheetHeightFraction,
+    heightFraction = 0.86f,
     modifier = modifier,
     skipPartiallyExpanded = openExpanded,
     // Fill the head unit's full width. Material 3 caps a bottom sheet at 640dp
     // by default, which on a wide head unit would keep the settings content
     // below the master-detail breakpoint and render single-pane — defeating the
     // two-pane layout. A full-width sheet lets the wide layout engage.
-    sheetMaxWidth = Dp.Unspecified,
+    sheetMaxWidth = 840.dp,
     content = content,
 )

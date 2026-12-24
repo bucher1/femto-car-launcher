@@ -472,22 +472,6 @@ class OfflineRegionsScreenTest {
     }
 
     @Test
-    fun `the settings row opens the sheet when saved regions are available`() {
-        var opened = 0
-        setMapSection(offlineRegionsAvailable = true, onOpen = { opened++ })
-
-        rule.onNodeWithText(context.getString(R.string.settings_map_offline_regions_summary)).assertExists()
-        rule
-            .onNodeWithText(context.getString(R.string.settings_map_offline_regions))
-            .performScrollTo()
-            .assertHasClickAction()
-            .performClick()
-
-        assertEquals(1, opened)
-        rule.waitForIdle()
-    }
-
-    @Test
     fun `the stable build the unit tests run on does not offer saved regions`() {
         assertFalse(context.resources.getBoolean(R.bool.offline_regions_enabled))
     }
@@ -503,10 +487,7 @@ class OfflineRegionsScreenTest {
         rule.waitForIdle()
     }
 
-    private fun setMapSection(
-        offlineRegionsAvailable: Boolean,
-        onOpen: () -> Unit = {},
-    ) {
+    private fun setMapSection(offlineRegionsAvailable: Boolean) {
         rule.setContent {
             FemtoTheme {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -517,9 +498,6 @@ class OfflineRegionsScreenTest {
                                 offlineRegionsAvailable = offlineRegionsAvailable,
                             ),
                         onAction = {},
-                        onOpenDocument = {},
-                        onOpenOfflineRegions = onOpen,
-                        onOpenRoutingData = {},
                     )
                 }
             }

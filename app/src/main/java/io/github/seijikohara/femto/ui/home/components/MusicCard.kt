@@ -13,8 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -24,6 +29,7 @@ import io.github.seijikohara.femto.data.music.LastPlayedTrack
 import io.github.seijikohara.femto.data.music.MusicCardState
 import io.github.seijikohara.femto.data.music.MusicCommand
 import io.github.seijikohara.femto.data.music.NowPlaying
+import io.github.seijikohara.femto.data.music.trackKey
 import io.github.seijikohara.femto.ui.common.GlassConfig
 import io.github.seijikohara.femto.ui.common.GlassSurface
 import io.github.seijikohara.femto.ui.theme.FemtoDimens
@@ -93,56 +99,91 @@ internal fun MusicCard(
     // Scroll long title / artist / album to full length while the vehicle is
     // stationary; static ellipsis while moving (see MusicCardMeta.MetaLine).
     stationary: Boolean = false,
+    ambientGlow: Boolean = false,
+    showProgress: Boolean = true,
+    sourceBelowArtist: Boolean = false,
 ) = GlassSurface(
     hazeState = hazeState,
     glassConfig = glassConfig,
     modifier = modifier.testTag(MUSIC_CARD_TAG),
 ) {
-    // The card dissolves when the kind of its state changes, and only then: a
-    // new track or a play / pause stays in the Playing layer, whose art and
-    // metadata dissolve on their own.
-    Motion.ContentCrossfade(
-        targetState = state,
-        label = "musicCardState",
-        contentKey = { it::class },
-    ) { shown ->
-        when (shown) {
-            MusicCardState.Pending -> {
-                MusicPendingState(showAlbum = showAlbum)
-            }
-
-            MusicCardState.NeedsPermission -> {
-                MusicConnectState(onConnect = onConnect, showAlbum = showAlbum)
-            }
-
-            MusicCardState.NoActiveSession -> {
-                MusicEmptyState(onPlay = onPlay, showAlbum = showAlbum)
-            }
-
-            is MusicCardState.LastPlayed -> {
-                MusicLastPlayedState(
-                    state = shown,
-                    onResume = onResume,
-                    onLaunchSource = onLaunchSource,
-                    showAlbum = showAlbum,
-                    showArt = showArt,
-                    stationary = stationary,
-                )
-            }
-
-            is MusicCardState.Playing -> {
-                PlayingState(
-                    shown.nowPlaying,
-                    onCommand,
-                    onLaunchSource,
-                    onExpand,
-                    spectrum,
-                    showAlbum,
-                    showArt,
-                    stationary,
-                )
-            }
+    val activePlaying = (state as? MusicCardState.Playing)?.nowPlaying
+    val palette =
+        remember(activePlaying?.trackKey, activePlaying?.albumArt, ambientGlow) {
+            if (ambientGlow) extractAmbientPalette(activePlaying?.albumArt) else null
         }
+    val glowPrimary = palette?.primary ?: MaterialTheme.colorScheme.primary
+    val glowSecondary = palette?.secondary ?: MaterialTheme.colorScheme.tertiary
+    Box(
+        modifier =
+            if (ambientGlow && activePlaying != null) {
+                Modifier.drawBehind {
+                    drawRect(
+                        brush =
+                            Brush.radialGradient(
+                                colors =
+                                    listOf(
+                                        glowPrimary.copy(alpha = 0.28f),
+                                        glowSecondary.copy(alpha = 0.12f),
+                                        Color.Transparent,
+                                    ),
+                                center = Offset(size.width * 0.45f, size.height * 0.55f),
+                                radius = maxOf(size.width, size.height) * 0.85f,
+                            ),
+                    )
+                }
+            } else {
+                Modifier
+            },
+    ) {
+        // The card dissolves when the kind of its state changes, and only then: a
+        // new track or a play / pause stays in the Playing layer, whose art and
+        // metadata dissolve on their own.
+        Motion.ContentCrossfade(
+            targetState = state,
+            label = "musicCardState",
+            contentKey = { it::class },
+        ) { shown ->
+            when (shown) {
+                MusicCardState.Pending -> {
+                    MusicPendingState(showAlbum = showAlbum)
+                }
+
+                MusicCardState.NeedsPermission -> {
+                    MusicConnectState(onConnect = onConnect, showAlbum = showAlbum)
+                }
+
+                MusicCardState.NoActiveSession -> {
+                    MusicEmptyState(onPlay = onPlay, showAlbum = showAlbum)
+                }
+
+                is MusicCardState.LastPlayed -> {
+                    MusicLastPlayedState(
+                        state = shown,
+                        onResume = onResume,
+                        onLaunchSource = onLaunchSource,
+                        showAlbum = showAlbum,
+                        showArt = showArt,
+                        stationary = stationary,
+                    )
+                }
+
+                is MusicCardState.Playing -> {
+                    PlayingState(
+                        shown.nowPlaying,
+                        onCommand,
+                        onLaunchSource,
+                        onExpand,
+                        spectrum,
+                        showAlbum,
+                        showArt,
+                        stationary,
+                        frostedAccent = if (ambientGlow) glowPrimary else null,
+                        showProgress = showProgress,
+                        sourceBelowArtist = sourceBelowArtist,
+                    )
+                }
+            }
     }
 }
 
@@ -156,6 +197,9 @@ private fun PlayingState(
     showAlbum: Boolean,
     showArt: Boolean,
     stationary: Boolean,
+    frostedAccent: Color?,
+    showProgress: Boolean,
+    sourceBelowArtist: Boolean,
 ) = MusicCardLayout(
     openLabel = nowPlaying.openSourceLabel(),
     onOpen = { onLaunchSource(nowPlaying.packageName) },
@@ -182,6 +226,8 @@ private fun PlayingState(
             showAlbum = showAlbum,
             onExpand = onExpand,
             stationary = stationary,
+            sourceBelowArtist = sourceBelowArtist,
+            showProgress = showProgress,
             modifier = metaModifier,
         )
     },
@@ -197,6 +243,7 @@ private fun PlayingState(
             isPlaying = nowPlaying.isPlaying,
             onCommand = onCommand,
             modifier = Modifier.fillMaxWidth(),
+            frostedAccent = frostedAccent,
         )
     }
 }

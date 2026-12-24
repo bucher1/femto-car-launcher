@@ -4,11 +4,20 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,24 +29,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
+import io.github.seijikohara.femto.data.display.ClockStyle
 import io.github.seijikohara.femto.ui.common.GlassConfig
 import io.github.seijikohara.femto.ui.common.glassChrome
 import io.github.seijikohara.femto.ui.theme.FemtoDimens
 import io.github.seijikohara.femto.ui.theme.FemtoTheme
+import io.github.seijikohara.femto.ui.theme.FitText
 import io.github.seijikohara.femto.ui.theme.Motion
 import io.github.seijikohara.femto.ui.theme.PreviewLightDark
+import io.github.seijikohara.femto.ui.theme.calendarWeekday
 import io.github.seijikohara.femto.ui.theme.dashboardHeroNumber
+import io.github.seijikohara.femto.ui.theme.eyebrowTight
 import io.github.seijikohara.femto.ui.theme.singleLineBox
-import io.github.seijikohara.femto.ui.theme.unitLabel
 import kotlinx.coroutines.delay
 import java.time.Clock
 import java.time.LocalDate
@@ -46,19 +64,15 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// Fixed-width 24-hour patterns: a leading-zero hour plus tabular figures keep the
-// overlay's width constant as the time changes. The NoSeconds form backs the
-// "show seconds = off" setting. The 12-hour form takes the locale's own pattern
-// instead (meridiemTime) and holds its width through MeridiemReserve.
 private val ClockFormatter24 = DateTimeFormatter.ofPattern("HH:mm:ss")
 private val ClockFormatter24NoSeconds = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
- * Glass time overlay; the dashboard places it (`DashboardOverlays`). Optionally
- * shows the current date below the time when [showDate] is enabled.
+ * Glass time overlay; the dashboard places it (`DashboardOverlays`). Supports
+ * six selectable [ClockStyle] presentations and optionally shows the current
+ * date when [showDate] is enabled.
  *
- * The overlay self-times with a local [produceState] loop AND subscribes to
- * system time broadcasts (`ACTION_TIME_TICK`, `ACTION_TIME_CHANGED`,
+ * Subscribes to system time broadcasts (`ACTION_TIME_TICK`, `ACTION_TIME_CHANGED`,
  * `ACTION_TIMEZONE_CHANGED`) so head units that cold-boot with a stale RTC
  * jump immediately to the real time once NTP/cellular/GPS sync lands.
  */
@@ -68,6 +82,7 @@ internal fun ClockOverlay(
     is24Hour: Boolean = true,
     showSeconds: Boolean = true,
     showDate: Boolean = false,
+    clockStyle: ClockStyle = ClockStyle.CALENDAR_BAR,
     hazeState: HazeState = rememberHazeState(),
     glassConfig: GlassConfig = GlassConfig(),
     clock: Clock = Clock.systemDefaultZone(),
@@ -91,9 +106,12 @@ internal fun ClockOverlay(
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             }
         val registered =
-            runCatching {
+            try {
                 ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-            }.isSuccess
+                true
+            } catch (_: Exception) {
+                false
+            }
         onDispose {
             if (registered) {
                 try {
@@ -113,8 +131,6 @@ internal fun ClockOverlay(
         while (true) {
             value = ZonedDateTime.now(clock)
             val nowMs = clock.millis()
-            // Align the next tick to the upcoming second or minute boundary.
-            // floorMod + coerceIn guarantees a stale or jumping RTC never stalls delay().
             val periodMs = if (showSeconds) 1_000L else 60_000L
             val delayMs = (periodMs - Math.floorMod(nowMs, periodMs)).coerceIn(100L, periodMs)
             delay(delayMs)
@@ -123,11 +139,11 @@ internal fun ClockOverlay(
     val now = nowDateTime.toLocalTime()
     val today: LocalDate = nowDateTime.toLocalDate()
     val locale = LocalLocale.current.platformLocale
-    val reserve = remember(locale, showSeconds) { MeridiemReserve.of(showSeconds, locale) }
-    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, MMM d", locale) }
-    // Key the fade on the DISPLAYED text, not the raw LocalTime: it changes once
-    // per second (or per minute when seconds are hidden), so the glass frame stays
-    // put while only the time text dissolves on each tick — never a per-frame thrash.
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, d MMM", locale) }
+    val weekdayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE", locale) }
+    val dayMonthFormatter = remember(locale) { DateTimeFormatter.ofPattern("d MMM", locale) }
+    val fullWeekdayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEEE", locale) }
+    val monthYearFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMMM yyyy", locale) }
     val face =
         ClockFace(
             is24Hour = is24Hour,
@@ -139,50 +155,206 @@ internal fun ClockOverlay(
                 } else {
                     meridiemTime(now, showSeconds, locale)
                 },
-            reserve = reserve,
-            dateText = if (showDate) today.format(dateFormatter) else null,
+            dateText = if (showDate) today.format(dateFormatter).uppercase(locale) else null,
+            weekdayText = if (showDate) today.format(weekdayFormatter).uppercase(locale) else null,
+            dayMonthText = if (showDate) today.format(dayMonthFormatter).uppercase(locale) else null,
+            dayOfMonth = if (showDate) today.dayOfMonth else null,
+            fullWeekdayText = if (showDate) today.format(fullWeekdayFormatter) else null,
+            monthYearText = if (showDate) today.format(monthYearFormatter).uppercase(locale) else null,
         )
+    val frameModifier =
+        when (clockStyle) {
+            ClockStyle.CALENDAR_BAR -> {
+                modifier
+                    .glassChrome(MaterialTheme.shapes.large, hazeState, glassConfig)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            }
+
+            ClockStyle.CLASSIC -> {
+                modifier
+                    .glassChrome(MaterialTheme.shapes.large, hazeState, glassConfig)
+                    .padding(
+                        horizontal = FemtoDimens.OverlayPaddingHorizontal,
+                        vertical = FemtoDimens.CardPaddingCompact,
+                    )
+            }
+
+            ClockStyle.INLINE_SPLIT -> {
+                modifier
+                    .glassChrome(CircleShape, hazeState, glassConfig)
+                    .padding(horizontal = 18.dp, vertical = 10.dp)
+            }
+
+            ClockStyle.TWO_TONE_SPLIT -> {
+                modifier
+                    .glassChrome(RoundedCornerShape(16.dp), hazeState, glassConfig)
+            }
+
+            ClockStyle.COMPACT_CHIP -> {
+                modifier
+                    .glassChrome(RoundedCornerShape(14.dp), hazeState, glassConfig)
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+            }
+
+            ClockStyle.ACCENT_BAR_HUD,
+            ClockStyle.FLOATING_HUD,
+            -> {
+                modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+            }
+        }
     Motion.ContentCrossfade(
         targetState = face,
         label = "clock",
-        // Glass chrome + padding stay on the stable outer frame so only the time
-        // text crossfades inside it, rather than dissolving the whole glass card.
-        modifier =
-            modifier
-                .glassChrome(MaterialTheme.shapes.large, hazeState, glassConfig)
-                .padding(
-                    horizontal = FemtoDimens.OverlayPaddingHorizontal,
-                    // The info cards' inner padding, not the speed overlay's:
-                    // the clock tops the hero row beside the calendar / weather
-                    // cards, and an equal inset keeps its numeral on their line.
-                    vertical = FemtoDimens.CardPaddingCompact,
-                ),
+        modifier = frameModifier,
     ) { shown ->
-        // The clock is ambient (not the safety glance), so it shares the info
-        // cards' exact hero treatment — bigNumber at Text4Xl, Normal weight —
-        // rather than the speed value's heavier strong-tier heroNumeral. The
-        // singleLineBox clamp plus the CardPaddingCompact inset above keep its
-        // ink on the same line as the calendar day and weather temperature
-        // (the shared hero-row contract; see CalendarCard.Head / WeatherCard.Head).
-        val style = MaterialTheme.typography.dashboardHeroNumber()
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            if (shown.is24Hour) {
-                Text(
-                    text = shown.time.digits,
-                    style = style,
+        when (clockStyle) {
+            ClockStyle.CALENDAR_BAR -> CalendarBarClockContent(shown)
+            ClockStyle.CLASSIC -> ClassicClockContent(shown)
+            ClockStyle.INLINE_SPLIT -> InlineSplitClockContent(shown)
+            ClockStyle.TWO_TONE_SPLIT -> TwoToneSplitClockContent(shown)
+            ClockStyle.ACCENT_BAR_HUD -> AccentBarHudClockContent(shown)
+            ClockStyle.FLOATING_HUD -> FloatingHudClockContent(shown)
+            ClockStyle.COMPACT_CHIP -> CompactChipClockContent(shown)
+        }
+    }
+}
+
+@Composable
+private fun CalendarBarClockContent(shown: ClockFace) {
+    val dayStyle = MaterialTheme.typography.dashboardHeroNumber()
+    val timeStyle =
+        MaterialTheme.typography.headlineSmall.copy(
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+        )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (shown.dayOfMonth != null && shown.fullWeekdayText != null && shown.monthYearText != null) {
+            Text(
+                text = "${shown.dayOfMonth}",
+                style = dayStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.singleLineBox(dayStyle),
+            )
+            Column(
+                modifier = Modifier.weight(1f).singleLineBox(dayStyle),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                FitText(
+                    text = shown.fullWeekdayText,
+                    style = MaterialTheme.typography.calendarWeekday(FemtoDimens.MinBodyTextSize),
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.singleLineBox(style),
+                    minFontSize = FemtoDimens.GlanceTextSize,
                 )
-            } else {
-                MeridiemClockFace(face = shown.time, reserve = shown.reserve, style = style)
-            }
-            shown.dateText?.let { date ->
                 Text(
-                    text = date,
-                    style = MaterialTheme.typography.labelLarge,
+                    text = shown.monthYearText,
+                    style = MaterialTheme.typography.eyebrowTight(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            TimeReadout(shown = shown, style = timeStyle)
+        } else {
+            Spacer(modifier = Modifier.weight(1f))
+            TimeReadout(shown = shown, style = timeStyle)
+            Spacer(modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ClassicClockContent(shown: ClockFace) {
+    val style = MaterialTheme.typography.dashboardHeroNumber()
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        TimeReadout(shown = shown, style = style)
+        shown.dateText?.let { date ->
+            Text(
+                text = date,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun InlineSplitClockContent(shown: ClockFace) {
+    val timeStyle =
+        MaterialTheme.typography.titleLarge.copy(
+            fontSize = 22.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TimeReadout(shown = shown, style = timeStyle)
+        shown.dateText?.let { date ->
+            Box(
+                modifier =
+                    Modifier
+                        .width(1.dp)
+                        .height(18.dp)
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)),
+            )
+            Text(
+                text = date,
+                style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.8.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TwoToneSplitClockContent(shown: ClockFace) {
+    val timeStyle =
+        MaterialTheme.typography.headlineSmall.copy(
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+        )
+    Row(
+        modifier = Modifier.height(IntrinsicSize.Min),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            TimeReadout(shown = shown, style = timeStyle)
+        }
+        if (shown.weekdayText != null && shown.dayMonthText != null) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.Start,
+            ) {
+                Text(
+                    text = shown.weekdayText,
+                    style =
+                        MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                        ),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+                Text(
+                    text = shown.dayMonthText,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
@@ -191,134 +363,165 @@ internal fun ClockOverlay(
     }
 }
 
-// The 12-hour face: the meridiem word beside the digits on their baseline, the
-// value / unit gap apart. Each cell lays its text toward the other inside the
-// width it reserves, so the word stays beside the digits and the spare room
-// gathers at the card's edge.
+@Composable
+private fun AccentBarHudClockContent(shown: ClockFace) {
+    val hudShadow = Shadow(color = Color.Black.copy(alpha = 0.65f), offset = Offset(0f, 2f), blurRadius = 8f)
+    val timeStyle =
+        MaterialTheme.typography.headlineMedium.copy(
+            fontSize = 28.sp,
+            fontWeight = FontWeight.SemiBold,
+            shadow = hudShadow,
+        )
+    Row(
+        modifier = Modifier.height(IntrinsicSize.Min),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .width(3.dp)
+                    .fillMaxHeight()
+                    .padding(vertical = 2.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            TimeReadout(shown = shown, style = timeStyle)
+            shown.dateText?.let { date ->
+                Text(
+                    text = date,
+                    style =
+                        MaterialTheme.typography.labelMedium.copy(
+                            letterSpacing = 1.sp,
+                            shadow = hudShadow,
+                        ),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingHudClockContent(shown: ClockFace) {
+    val hudShadow = Shadow(color = Color.Black.copy(alpha = 0.7f), offset = Offset(0f, 2f), blurRadius = 10f)
+    val timeStyle =
+        MaterialTheme.typography.displaySmall.copy(
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Medium,
+            shadow = hudShadow,
+        )
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        TimeReadout(shown = shown, style = timeStyle)
+        shown.dateText?.let { date ->
+            Text(
+                text = date,
+                style =
+                    MaterialTheme.typography.labelMedium.copy(
+                        letterSpacing = 1.sp,
+                        shadow = hudShadow,
+                    ),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompactChipClockContent(shown: ClockFace) {
+    val timeStyle =
+        MaterialTheme.typography.titleMedium.copy(
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
+        TimeReadout(shown = shown, style = timeStyle)
+        shown.dayMonthText?.let { date ->
+            Text(
+                text = date,
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimeReadout(
+    shown: ClockFace,
+    style: TextStyle,
+) {
+    if (shown.is24Hour) {
+        Text(
+            text = shown.time.digits,
+            style = style,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.singleLineBox(style),
+        )
+    } else {
+        MeridiemClockFace(face = shown.time, style = style)
+    }
+}
+
 @Composable
 private fun MeridiemClockFace(
     face: MeridiemTime,
-    reserve: MeridiemReserve,
     style: TextStyle,
     modifier: Modifier = Modifier,
 ) = Row(
-    // One accessibility node, so a screen reader speaks the time as one phrase ("1:17 PM", "午後1:17") rather than
-    // stopping on the word and the digits separately.
     modifier = modifier.semantics(mergeDescendants = true) {},
-    horizontalArrangement = Arrangement.spacedBy(4.dp),
+    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
 ) {
-    MeridiemWord(word = face.leading, samples = reserve.leading, contentAlignment = Alignment.CenterEnd)
-    WidthReserve(
-        sample = reserve.digits,
+    if (face.leading.isNotEmpty()) {
+        Box(modifier = Modifier.alignByBaseline()) {
+            UnitSuffix(unit = face.leading)
+        }
+    }
+    Text(
+        text = face.digits,
         style = style,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.singleLineBox(style).alignByBaseline(),
-        contentAlignment = if (reserve.leading.isEmpty()) Alignment.CenterEnd else Alignment.CenterStart,
-    ) {
-        Text(text = face.digits, style = style, color = MaterialTheme.colorScheme.onSurface)
-    }
-    MeridiemWord(word = face.trailing, samples = reserve.trailing, contentAlignment = Alignment.CenterStart)
-}
-
-// One side's meridiem word, in the cell its [samples] reserve; nothing on the
-// side the locale's pattern does not put the word.
-@Composable
-private fun RowScope.MeridiemWord(
-    word: String,
-    samples: List<String>,
-    contentAlignment: Alignment,
-) {
-    if (samples.isNotEmpty()) {
-        ReserveEach(
-            samples = samples,
-            style = MaterialTheme.typography.unitLabel(),
-            contentAlignment = contentAlignment,
-            modifier = Modifier.alignByBaseline(),
-        ) {
-            UnitSuffix(unit = word)
+    )
+    if (face.trailing.isNotEmpty()) {
+        Box(modifier = Modifier.alignByBaseline()) {
+            UnitSuffix(unit = face.trailing)
         }
     }
 }
 
-// Reserve the widest of [samples] by nesting one WidthReserve per sample: the
-// AM and PM words differ in width on a proportional face, and only measuring
-// both says which is wider.
-@Composable
-private fun ReserveEach(
-    samples: List<String>,
-    style: TextStyle,
-    contentAlignment: Alignment,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    if (samples.isEmpty()) {
-        content()
-    } else {
-        WidthReserve(
-            sample = samples.first(),
-            style = style,
-            modifier = modifier,
-            contentAlignment = contentAlignment,
-        ) {
-            ReserveEach(
-                samples = samples.drop(1),
-                style = style,
-                contentAlignment = contentAlignment,
-                content = content,
-            )
-        }
-    }
-}
-
-// Everything one crossfade layer draws, so an outgoing layer keeps its own mode and
-// reserve when the user switches 12/24-hour or the language mid-fade.
 private data class ClockFace(
     val is24Hour: Boolean,
     val time: MeridiemTime,
-    val reserve: MeridiemReserve,
     val dateText: String?,
+    val weekdayText: String?,
+    val dayMonthText: String?,
+    val dayOfMonth: Int? = null,
+    val fullWeekdayText: String? = null,
+    val monthYearText: String? = null,
 )
 
-/**
- * The widest 12-hour face in [Locale]'s pattern, as width samples: [digits] is a two-digit hour with every digit an
- * '8' (the safest widest digit, see [WidthReserve]), and [leading] / [trailing] hold the AM and the PM word on the
- * side the locale puts them, empty on the other side. Ten o'clock has a two-digit hour in every 12-hour pattern
- * (1-12 and 0-11 alike).
- */
-private data class MeridiemReserve(
-    val digits: String,
-    val leading: List<String>,
-    val trailing: List<String>,
-) {
-    companion object {
-        fun of(
-            showSeconds: Boolean,
-            locale: Locale,
-        ): MeridiemReserve {
-            val am = meridiemTime(LocalTime.of(10, 0), showSeconds, locale)
-            val pm = meridiemTime(LocalTime.of(22, 0), showSeconds, locale)
-            return MeridiemReserve(
-                digits = am.digits.map { if (it.isAsciiDigit()) '8' else it }.joinToString(""),
-                leading = listOf(am.leading, pm.leading).filter(String::isNotEmpty),
-                trailing = listOf(am.trailing, pm.trailing).filter(String::isNotEmpty),
-            )
-        }
-    }
-}
-
 @PreviewLightDark
-@Preview(name = "Clock overlay", widthDp = 240, heightDp = 80)
+@Preview(name = "Clock overlay", widthDp = 280, heightDp = 80)
 @Composable
 private fun ClockOverlayPreview() {
     FemtoTheme {
-        ClockOverlay()
+        ClockOverlay(showDate = true, clockStyle = ClockStyle.INLINE_SPLIT)
     }
 }
 
 @PreviewLightDark
-@Preview(name = "Clock overlay (12-hour)", widthDp = 240, heightDp = 80)
+@Preview(name = "Clock overlay (12-hour)", widthDp = 280, heightDp = 80)
 @Composable
 private fun ClockOverlay12HourPreview() {
     FemtoTheme {
-        ClockOverlay(is24Hour = false)
+        ClockOverlay(is24Hour = false, showDate = true, clockStyle = ClockStyle.TWO_TONE_SPLIT)
     }
 }

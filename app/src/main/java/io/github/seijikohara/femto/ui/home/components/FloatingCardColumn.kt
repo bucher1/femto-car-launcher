@@ -72,6 +72,9 @@ internal fun FloatingCardColumn(
     calendarDateOnly: Boolean = false,
     musicShowAlbum: Boolean = true,
     musicShowArt: Boolean = true,
+    musicAmbientGlow: Boolean = false,
+    musicShowProgress: Boolean = true,
+    musicSourceBelowArtist: Boolean = false,
     musicVisible: Boolean = panels.music,
     // The music card's width in the one-row form, or null where the cards always
     // stack (the landscape column). The portrait band passes the landscape card width
@@ -124,6 +127,9 @@ internal fun FloatingCardColumn(
             // length; moving, they stay a static ellipsis to keep the ambient
             // card glanceable while driving.
             stationary = true,
+            ambientGlow = musicAmbientGlow,
+            showProgress = musicShowProgress,
+            sourceBelowArtist = musicSourceBelowArtist,
         )
     }
     val weatherSample: @Composable () -> Unit = {

@@ -517,7 +517,8 @@ internal val HomeViewModelFactory: ViewModelProvider.Factory =
                             ),
                         )
                     } ?: PlatformReverseGeocoder(application)
-            val geocoder = ReverseGeocoderRepository(locationFlow, reverseGeocoder)
+            val addressPrefs = application.getSharedPreferences("femto_last_address", Context.MODE_PRIVATE)
+            val geocoder = ReverseGeocoderRepository(locationFlow, reverseGeocoder, persistedPrefs = addressPrefs)
             val weatherApi =
                 MetNorwayApi(
                     client = httpClient,

@@ -104,11 +104,20 @@ internal fun PanelsSection(
         }
         animatedItem(visible = uiState.display.showMusic) { shapes ->
             SwitchRow(
-                title = stringResource(R.string.settings_group_panel_music_album),
-                checked = uiState.display.musicShowAlbum,
-                onCheckedChange = { onAction(SettingsAction.SetMusicShowAlbum(it)) },
+                title = stringResource(R.string.settings_music_ambient_glow),
+                checked = uiState.display.musicAmbientGlow,
+                onCheckedChange = { onAction(SettingsAction.SetMusicAmbientGlow(it)) },
                 shapes = shapes,
-                summary = stringResource(R.string.settings_panel_music_album_desc),
+                summary = stringResource(R.string.settings_music_ambient_glow_desc),
+            )
+        }
+        animatedItem(visible = uiState.display.showMusic) { shapes ->
+            SwitchRow(
+                title = stringResource(R.string.settings_music_show_progress),
+                checked = uiState.display.musicShowProgress,
+                onCheckedChange = { onAction(SettingsAction.SetMusicShowProgress(it)) },
+                shapes = shapes,
+                summary = stringResource(R.string.settings_music_show_progress_desc),
             )
         }
         animatedItem(visible = uiState.display.showMusic) { shapes ->
@@ -161,6 +170,15 @@ internal fun PanelsSection(
                 checked = uiState.display.showWeather,
                 onCheckedChange = { onAction(SettingsAction.SetShowWeather(it)) },
                 shapes = shapes,
+            )
+        }
+        item { shapes ->
+            SwitchRow(
+                title = stringResource(R.string.settings_minimal_speedometer),
+                checked = uiState.display.minimalSpeedometer,
+                onCheckedChange = { onAction(SettingsAction.SetMinimalSpeedometer(it)) },
+                shapes = shapes,
+                summary = stringResource(R.string.settings_minimal_speedometer_desc),
             )
         }
     }

@@ -4,6 +4,8 @@ import androidx.datastore.preferences.core.Preferences
 import io.github.seijikohara.femto.data.display.AccentColor
 import io.github.seijikohara.femto.data.display.AssistantLaunchSetting
 import io.github.seijikohara.femto.data.display.ClockSetting
+import io.github.seijikohara.femto.data.display.ClockStyle
+import io.github.seijikohara.femto.data.display.DashboardLayoutStyle
 import io.github.seijikohara.femto.data.display.DisplayPreferences
 import io.github.seijikohara.femto.data.display.DisplaySettings
 import io.github.seijikohara.femto.data.display.DisplaySettingsStore
@@ -58,6 +60,11 @@ internal class FakeDisplaySettingsStore(
     override suspend fun setShowClockSeconds(value: Boolean) = state.update { it.copy(showClockSeconds = value) }
 
     override suspend fun setClockShowDate(value: Boolean) = state.update { it.copy(clockShowDate = value) }
+
+    override suspend fun setClockStyle(value: ClockStyle) = state.update { it.copy(clockStyle = value) }
+
+    override suspend fun setDashboardLayout(value: DashboardLayoutStyle) =
+        state.update { it.copy(dashboardLayout = value) }
 
     override suspend fun setFullscreen(value: FullscreenSetting) = state.update { it.copy(fullscreen = value) }
 
@@ -142,6 +149,13 @@ internal class FakeDisplaySettingsStore(
     override suspend fun setMusicAutoHideDelaySeconds(value: Int) =
         state.update { it.copy(musicAutoHideDelaySeconds = value) }
 
+    override suspend fun setMusicAmbientGlow(value: Boolean) = state.update { it.copy(musicAmbientGlow = value) }
+
+    override suspend fun setMusicShowProgress(value: Boolean) = state.update { it.copy(musicShowProgress = value) }
+
+    override suspend fun setMinimalSpeedometer(value: Boolean) =
+        state.update { it.copy(minimalSpeedometer = value) }
+
     override suspend fun setMapBackend(value: MapBackend) = state.update { it.copy(mapBackend = value) }
 
     override suspend fun setGoogleMapsApiKey(value: String) = state.update { it.copy(googleMapsApiKey = value) }
@@ -210,6 +224,14 @@ internal class FakeDisplaySettingsStore(
 
             DisplayPreferences.CLOCK_SHOW_DATE_KEY -> {
                 copy(clockShowDate = default.clockShowDate)
+            }
+
+            DisplayPreferences.CLOCK_STYLE_KEY -> {
+                copy(clockStyle = default.clockStyle)
+            }
+
+            DisplayPreferences.DASHBOARD_LAYOUT_KEY -> {
+                copy(dashboardLayout = default.dashboardLayout)
             }
 
             DisplayPreferences.FULLSCREEN_KEY -> {
@@ -350,6 +372,18 @@ internal class FakeDisplaySettingsStore(
 
             DisplayPreferences.MUSIC_AUTO_HIDE_DELAY_SEC_KEY -> {
                 copy(musicAutoHideDelaySeconds = default.musicAutoHideDelaySeconds)
+            }
+
+            DisplayPreferences.MUSIC_AMBIENT_GLOW_KEY -> {
+                copy(musicAmbientGlow = default.musicAmbientGlow)
+            }
+
+            DisplayPreferences.MUSIC_SHOW_PROGRESS_KEY -> {
+                copy(musicShowProgress = default.musicShowProgress)
+            }
+
+            DisplayPreferences.MINIMAL_SPEEDOMETER_KEY -> {
+                copy(minimalSpeedometer = default.minimalSpeedometer)
             }
 
             DisplayPreferences.MAP_BACKEND_KEY -> {

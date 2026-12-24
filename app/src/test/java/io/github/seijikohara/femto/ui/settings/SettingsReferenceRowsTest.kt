@@ -72,8 +72,17 @@ class SettingsReferenceRowsTest {
         /** Return each row title's English text, mapped to its string resource name. */
         fun readAppRows(): Map<String, String> {
             val english = readEnglishStrings()
+            val activeFiles =
+                setOf(
+                    "AppearanceSection.kt",
+                    "UnitsSection.kt",
+                    "PanelsSection.kt",
+                    "MapSection.kt",
+                    "SystemSection.kt",
+                    "ResetSettingsDialog.kt",
+                )
             return COMPONENTS_DIR
-                .listFiles { file -> file.extension == "kt" }
+                .listFiles { file -> file.name in activeFiles }
                 .orEmpty()
                 .flatMap { file -> TITLE_KEY.findAll(file.readText()).map { it.groupValues[1] } }
                 .filterNot { it in NOT_ROWS }

@@ -34,7 +34,6 @@ import io.github.seijikohara.femto.ui.settings.components.SettingsCategoryRail
 import io.github.seijikohara.femto.ui.settings.components.SystemSection
 import io.github.seijikohara.femto.ui.settings.components.UnitsSection
 import io.github.seijikohara.femto.ui.settings.components.UpdatesSection
-import io.github.seijikohara.femto.ui.theme.FemtoDimens
 import io.github.seijikohara.femto.ui.theme.FemtoTheme
 import io.github.seijikohara.femto.ui.theme.PreviewLightDark
 
@@ -78,12 +77,12 @@ internal fun SettingsScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .padding(FemtoDimens.ScreenPadding),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ScreenHeader(title = stringResource(R.string.settings_title), onBack = onBack, titleGap = 12.dp)
 
-        val categories = visibleSettingsCategories(uiState)
+        val categories = visibleSettingsCategories()
         val entries =
             settingsCategoryEntries(
                 uiState = uiState,
@@ -153,7 +152,7 @@ private fun SettingsWidePane(
     badged: Set<SettingsCategoryId> = emptySet(),
 ) = Row(
     modifier = modifier.fillMaxSize(),
-    horizontalArrangement = Arrangement.spacedBy(FemtoDimens.ScreenPadding),
+    horizontalArrangement = Arrangement.spacedBy(16.dp),
 ) {
     SettingsCategoryRail(
         categories = categories,
@@ -240,7 +239,7 @@ private fun settingsCategoryEntries(
 ): List<SettingsCategoryEntry> =
     listOf(
         SettingsCategoryEntry(SettingsCategoryId.APPEARANCE) {
-            AppearanceSection(uiState = uiState, onAction = onAction, onOpenFontPicker = destinations.openFontPicker)
+            AppearanceSection(uiState = uiState, onAction = onAction)
         },
         SettingsCategoryEntry(SettingsCategoryId.SCREEN) {
             ScreenSection(uiState = uiState, onAction = onAction)
@@ -252,9 +251,6 @@ private fun settingsCategoryEntries(
             MapSection(
                 uiState = uiState,
                 onAction = onAction,
-                onOpenDocument = destinations.openDocument,
-                onOpenOfflineRegions = destinations.openOfflineRegions,
-                onOpenRoutingData = destinations.openRoutingData,
             )
         },
         SettingsCategoryEntry(SettingsCategoryId.NAVIGATION) {
@@ -279,9 +275,6 @@ private fun settingsCategoryEntries(
                 onAction = onAction,
                 onOpenNotificationAccess = destinations.openNotificationAccess,
                 onOpenSystemSettings = destinations.openSystemSettings,
-                onOpenDiagnostics = destinations.openDiagnostics,
-                onOpenLicenses = destinations.openLicenses,
-                onOpenDocument = destinations.openDocument,
             )
         },
     )

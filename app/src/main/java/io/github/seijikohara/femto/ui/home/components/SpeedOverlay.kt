@@ -2,6 +2,7 @@ package io.github.seijikohara.femto.ui.home.components
 
 import android.location.Location
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLocale
@@ -156,6 +159,8 @@ internal fun SpeedOverlay(
     route: ActiveRouteState? = null,
     onClearRoute: () -> Unit = {},
     clock: Clock = Clock.systemDefaultZone(),
+    minimalMode: Boolean = false,
+    speedLimitKmh: Int? = null,
 ) {
     val expandLabel = stringResource(R.string.speed_expand_trip)
     // Source the hero numeral from the trip's effective speed, not
@@ -201,6 +206,30 @@ internal fun SpeedOverlay(
     // it filled it with a number, and Double.roundToInt() throws on NaN rather than saturating.
     val altitude =
         location?.takeIf { it.hasAltitude() && it.altitude.isFinite() }?.altitude?.let(speedUnit::altitudeValue)
+    val isGpsStaleOrCached = location == null || fixStale || location.provider == "persisted_cache"
+    val speedLimitDisplay =
+        speedLimitKmh?.let { kmh ->
+            if (speedUnit == SpeedUnit.MILES_PER_HOUR) (kmh / 1.60934f).roundToInt() else kmh
+        }
+    val isOverspeed =
+        speedLimitKmh != null &&
+            displayedSpeedMs != null &&
+            (displayedSpeedMs * 3.6f) > (speedLimitKmh + OVERSPEED_TOLERANCE_KMH)
+    if (minimalMode) {
+        MinimalSpeedPill(
+            currentSpeedText = currentSpeedText,
+            speedUnitLabel = speedUnit.label(),
+            speedLimitDisplay = speedLimitDisplay,
+            isOverspeed = isOverspeed,
+            isGpsStaleOrCached = isGpsStaleOrCached,
+            expandLabel = expandLabel,
+            onExpand = onExpand,
+            hazeState = hazeState,
+            glassConfig = glassConfig,
+            modifier = modifier,
+        )
+        return
+    }
     Column(
         modifier =
             modifier
@@ -1055,6 +1084,102 @@ private fun SpeedOverlayNoFixPreview() {
             speedUnit = SpeedUnit.KILOMETERS_PER_HOUR,
             is24Hour = true,
             onReset = {},
+        )
+    }
+}
+
+private const val OVERSPEED_TOLERANCE_KMH = 5f
+private val OverspeedColor = Color(0xFFFF6B57)
+private val GpsStaleDotColor = Color(0xFFF59E0B)
+private val SpeedSignRed = Color(0xFFD92626)
+
+@Composable
+private fun MinimalSpeedPill(
+    currentSpeedText: String,
+    speedUnitLabel: String,
+    speedLimitDisplay: Int?,
+    isOverspeed: Boolean,
+    isGpsStaleOrCached: Boolean,
+    expandLabel: String,
+    onExpand: (() -> Unit)?,
+    hazeState: HazeState,
+    glassConfig: GlassConfig,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        modifier =
+            modifier
+                .then(
+                    if (onExpand != null) {
+                        Modifier.expandOnClick(expandLabel, onExpand)
+                    } else {
+                        Modifier
+                    },
+                ).glassChrome(shape, hazeState, glassConfig)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Text(
+                text = currentSpeedText,
+                style =
+                    MaterialTheme.typography.headlineLarge.copy(
+                        fontSize = 36.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = TabularFigures,
+                    ),
+                color = if (isOverspeed) OverspeedColor else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Text(
+                text = speedUnitLabel,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 5.dp),
+                maxLines = 1,
+            )
+        }
+        speedLimitDisplay?.let { limit ->
+            GccSpeedLimitBadge(limit = limit)
+        }
+        if (isGpsStaleOrCached) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(GpsStaleDotColor),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GccSpeedLimitBadge(limit: Int) {
+    Box(
+        modifier =
+            Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(Color.White)
+                .border(width = 3.5.dp, color = SpeedSignRed, shape = CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "$limit",
+            style =
+                MaterialTheme.typography.labelLarge.copy(
+                    fontSize = if (limit >= 100) 12.sp else 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFeatureSettings = TabularFigures,
+                ),
+            color = Color.Black,
+            maxLines = 1,
         )
     }
 }

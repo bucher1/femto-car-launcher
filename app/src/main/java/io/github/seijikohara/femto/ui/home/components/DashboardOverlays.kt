@@ -1,5 +1,8 @@
 package io.github.seijikohara.femto.ui.home.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,12 +16,14 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
@@ -26,7 +31,10 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
+import io.github.seijikohara.femto.data.display.ClockStyle
+import io.github.seijikohara.femto.data.display.DashboardLayoutStyle
 import io.github.seijikohara.femto.data.display.DriverSide
+import io.github.seijikohara.femto.data.map.speedlimit.OfflineSpeedLimitStore
 import io.github.seijikohara.femto.data.places.ReceivedPlace
 import io.github.seijikohara.femto.ui.common.GlassConfig
 import io.github.seijikohara.femto.ui.home.HomeAction
@@ -35,7 +43,9 @@ import io.github.seijikohara.femto.ui.locale.SpeedUnit
 import io.github.seijikohara.femto.ui.locale.TemperatureUnit
 import io.github.seijikohara.femto.ui.theme.Motion
 import io.github.seijikohara.femto.ui.video.VideoHost
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import java.time.Clock
 
 // The dashboard's glass overlay tree that floats over the map — map controls, the
@@ -50,6 +60,8 @@ internal fun DashboardOverlays(
     uiState: HomeUiState,
     is24Hour: Boolean,
     showClockSeconds: Boolean,
+    clockStyle: ClockStyle = ClockStyle.CALENDAR_BAR,
+    dashboardLayout: DashboardLayoutStyle = DashboardLayoutStyle.EXECUTIVE_SPLIT,
     speedUnit: SpeedUnit,
     temperatureUnit: TemperatureUnit,
     panels: PanelVisibility,
@@ -102,7 +114,12 @@ internal fun DashboardOverlays(
     calendarDateOnly: Boolean = false,
     musicShowAlbum: Boolean = true,
     musicShowArt: Boolean = true,
+    musicAmbientGlow: Boolean = true,
+    musicShowProgress: Boolean = true,
+    minimalSpeedometer: Boolean = true,
     musicVisible: Boolean = panels.music,
+    mapControlsVisible: Boolean = true,
+    onMapControlsInteract: () -> Unit = {},
     clock: Clock = Clock.systemDefaultZone(),
 ) {
     // The video window's and panel's last state while the window was on:
@@ -118,6 +135,28 @@ internal fun DashboardOverlays(
     // The clock's measured size: the video window sits beside it when the top
     // row has room, and below it otherwise (videoWindowPlacement).
     var clockSize by remember { mutableStateOf(IntSize.Zero) }
+    val context = LocalContext.current
+    val speedLimitStore = remember(context) { OfflineSpeedLimitStore.get(context) }
+    val speedLimitKmh by produceState<Int?>(initialValue = null, uiState.location) {
+        val loc = uiState.location
+        value =
+            if (loc == null) {
+                null
+            } else {
+                withContext(Dispatchers.IO) {
+                    speedLimitStore.lookupSpeedLimitKmh(
+                        latitude = loc.latitude,
+                        longitude = loc.longitude,
+                        bearingDeg = loc.takeIf { it.hasBearing() }?.bearing,
+                    )
+                }
+            }
+    }
+    val isClassic = dashboardLayout == DashboardLayoutStyle.CLASSIC
+    val isCockpitHud = dashboardLayout == DashboardLayoutStyle.COCKPIT_HUD
+    val effectiveClockStyle = if (isClassic) ClockStyle.CLASSIC else clockStyle
+    val effectiveMinimalSpeed = !isClassic && minimalSpeedometer
+    val effectiveAmbientGlow = !isClassic && musicAmbientGlow
 
     BoxWithConstraints(modifier = modifier) {
         // Map controls render only when the map does (a fix exists). The compass pins
@@ -128,13 +167,14 @@ internal fun DashboardOverlays(
         // the node it fades, outside its scale, only while they show: controls
         // that leave cover nothing.
         val mapShown = uiState.location != null
+        val controlsShown = mapShown && mapControlsVisible
         Motion.Presence(
-            visible = mapShown,
+            visible = controlsShown,
             modifier =
                 Modifier
                     .align(oppositeTopCorner(mirror))
                     .padding(layout.outerPad)
-                    .routeOverviewPart(overviewBounds.takeIf { mapShown }, RouteOverviewPart.COMPASS),
+                    .routeOverviewPart(overviewBounds.takeIf { controlsShown }, RouteOverviewPart.COMPASS),
         ) {
             MapCompass(
                 // Bearing flows down as a deferred read (a lambda), not a Float: it updates
@@ -144,7 +184,10 @@ internal fun DashboardOverlays(
                 // every event. MapCompass invokes it inside its graphicsLayer instead,
                 // confining the churn to the layer phase.
                 bearingDeg = { camera.bearingDeg },
-                onTap = { onAction(HomeAction.ToggleMapNorthUp) },
+                onTap = {
+                    onMapControlsInteract()
+                    onAction(HomeAction.ToggleMapNorthUp)
+                },
                 hazeState = hazeState,
                 glassConfig = glassConfig,
                 modifier = Modifier.testTag(DashboardTags.COMPASS),
@@ -160,7 +203,7 @@ internal fun DashboardOverlays(
         // column's own bounds for its scale and its route overview report.
         val controlsStretch = mapControlsStretch(maxHeight, layout, speedTop)
         Motion.Presence(
-            visible = mapShown,
+            visible = controlsShown,
             modifier =
                 Modifier
                     .align(oppositeTopCorner(mirror))
@@ -168,14 +211,23 @@ internal fun DashboardOverlays(
                         cornerInsets(mirror = mirror, start = layout.outerPad, top = controlsStretch.start),
                     ).height((controlsStretch.endInclusive - controlsStretch.start).coerceAtLeast(0.dp))
                     .wrapContentHeight(align = CentredOrTop, unbounded = true)
-                    .routeOverviewPart(overviewBounds.takeIf { mapShown }, RouteOverviewPart.MAP_CONTROLS),
+                    .routeOverviewPart(overviewBounds.takeIf { controlsShown }, RouteOverviewPart.MAP_CONTROLS),
         ) {
             MapControlColumn(
                 showLocate = true,
                 following = camera.following,
-                onLocate = { camera.recenterNonce++ },
-                onZoomIn = { onZoom(1) },
-                onZoomOut = { onZoom(-1) },
+                onLocate = {
+                    onMapControlsInteract()
+                    camera.recenterNonce++
+                },
+                onZoomIn = {
+                    onMapControlsInteract()
+                    onZoom(1)
+                },
+                onZoomOut = {
+                    onMapControlsInteract()
+                    onZoom(-1)
+                },
                 hazeState = hazeState,
                 glassConfig = glassConfig,
                 modifier = Modifier.testTag(DashboardTags.MAP_CONTROLS),
@@ -191,18 +243,29 @@ internal fun DashboardOverlays(
             is24Hour = is24Hour,
             showSeconds = showClockSeconds,
             showDate = showClockDate,
+            clockStyle = effectiveClockStyle,
             hazeState = hazeState,
             glassConfig = glassConfig,
             clock = clock,
             modifier =
                 Modifier
-                    .align(if (mirror) Alignment.TopStart else Alignment.TopEnd)
+                    .align(if (!isClassic || mirror) Alignment.TopStart else Alignment.TopEnd)
                     .padding(
-                        cardSideInset(
-                            mirror = mirror,
-                            horizontal = layout.clockInset,
-                            top = layout.outerPad,
-                        ),
+                        if (!isClassic) {
+                            PaddingValues(start = layout.outerPad, top = layout.outerPad)
+                        } else {
+                            cardSideInset(
+                                mirror = mirror,
+                                horizontal = layout.clockInset,
+                                top = layout.outerPad,
+                            )
+                        },
+                    ).then(
+                        if (!isClassic && effectiveClockStyle == ClockStyle.CALENDAR_BAR && !layout.bottomCards) {
+                            Modifier.width(layout.floatingCardWidth)
+                        } else {
+                            Modifier
+                        },
                     ).onSizeChanged { clockSize = it }
                     .routeOverviewPart(overviewBounds, RouteOverviewPart.CLOCK)
                     .testTag(DashboardTags.CLOCK),
@@ -215,30 +278,32 @@ internal fun DashboardOverlays(
         Box(
             modifier =
                 Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
+                    .align(if (isCockpitHud) Alignment.BottomEnd else Alignment.BottomCenter)
+                    .then(if (isCockpitHud) Modifier else Modifier.fillMaxWidth())
                     .padding(
-                        if (layout.bottomCards) {
-                            // Portrait: the card band is a full-width bottom row inset
-                            // by outerPad. Match that inset, so a speed/address as wide
-                            // as the band ends on the band's edges.
-                            PaddingValues(
-                                start = layout.outerPad,
-                                end = layout.outerPad,
-                                bottom = speedBottomInset,
-                            )
-                        } else {
-                            cardSideInset(
-                                mirror = mirror,
-                                horizontal = layout.cardFootprint,
-                                bottom = speedBottomInset,
-                            )
+                        when {
+                            isCockpitHud -> {
+                                PaddingValues(end = layout.outerPad, bottom = layout.outerPad)
+                            }
+
+                            layout.bottomCards -> {
+                                PaddingValues(
+                                    start = layout.outerPad,
+                                    end = layout.outerPad,
+                                    bottom = speedBottomInset,
+                                )
+                            }
+
+                            else -> {
+                                cardSideInset(
+                                    mirror = mirror,
+                                    horizontal = layout.cardFootprint,
+                                    bottom = speedBottomInset,
+                                )
+                            }
                         },
                     ),
-            // Centred in the exposed map strip in both orientations: the strip's middle
-            // is where the marker sits (see the side reserves above), so the speed
-            // reads under the vehicle.
-            contentAlignment = Alignment.BottomCenter,
+            contentAlignment = if (isCockpitHud) Alignment.BottomEnd else Alignment.BottomCenter,
         ) {
             SpeedOverlay(
                 location = uiState.location,
@@ -253,6 +318,8 @@ internal fun DashboardOverlays(
                 route = uiState.activeRoute,
                 onClearRoute = { onAction(HomeAction.ClearRoute) },
                 clock = clock,
+                minimalMode = effectiveMinimalSpeed,
+                speedLimitKmh = speedLimitKmh,
                 modifier =
                     Modifier
                         .onSizeChanged { onSpeedHeightChange(it.height) }
@@ -272,7 +339,36 @@ internal fun DashboardOverlays(
         // composed. The one size the cards report back, the wrapping portrait
         // band's height, keeps its last value, because the node that reports
         // it leaves with them instead of measuring empty.
-        if (layout.hasCards || panels.music) {
+        if (isCockpitHud && panels.music) {
+            Motion.Presence(
+                visible = !infoCardsAside,
+                modifier =
+                    Modifier
+                        .testTag(DashboardTags.CARDS)
+                        .align(Alignment.BottomStart)
+                        .padding(start = layout.outerPad, bottom = layout.outerPad)
+                        .infoCardsOverviewPart(overviewBounds, infoCardsAside),
+            ) {
+                AnimatedVisibility(
+                    visible = musicVisible,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    label = "cockpit-hud-music",
+                ) {
+                    CompactHudMusicBar(
+                        state = uiState.musicState,
+                        onCommand = { command -> onAction(HomeAction.Music(command)) },
+                        onExpand = { panelsState.open(DashboardPanel.NOW_PLAYING) },
+                        onPlay = { onAction(HomeAction.PlayDefaultMusic) },
+                        onResume = { packageName -> onAction(HomeAction.ResumeLastPlayed(packageName)) },
+                        hazeState = hazeState,
+                        glassConfig = glassConfig,
+                        showArt = musicShowArt,
+                        ambientGlow = effectiveAmbientGlow,
+                    )
+                }
+            }
+        } else if (layout.hasCards || panels.music) {
             Motion.Presence(
                 visible = !infoCardsAside,
                 modifier =
@@ -294,8 +390,14 @@ internal fun DashboardOverlays(
                         // side. Mirrors to the start edge on a LEFT driver side.
                         Modifier
                             .testTag(DashboardTags.CARDS)
-                            .align(if (mirror) Alignment.TopStart else Alignment.TopEnd)
-                            .width(layout.floatingCardWidth)
+                            .align(
+                                when {
+                                    !isClassic && mirror -> Alignment.BottomStart
+                                    !isClassic -> Alignment.BottomEnd
+                                    mirror -> Alignment.TopStart
+                                    else -> Alignment.TopEnd
+                                },
+                            ).width(layout.floatingCardWidth)
                             .heightIn(max = CardClusterMaxHeight)
                             .padding(
                                 cardSideInset(
@@ -327,6 +429,9 @@ internal fun DashboardOverlays(
                     calendarDateOnly = calendarDateOnly,
                     musicShowAlbum = musicShowAlbum,
                     musicShowArt = musicShowArt,
+                    musicAmbientGlow = effectiveAmbientGlow,
+                    musicShowProgress = musicShowProgress,
+                    musicSourceBelowArtist = !isClassic,
                     musicVisible = musicVisible,
                     rowMusicWidth = layout.landscapeCardWidth.takeIf { layout.bottomCards },
                 )

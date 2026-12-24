@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -121,6 +122,20 @@ internal fun DashboardScaffold(
                 delay(settings.musicAutoHideDelaySeconds * 1_000L)
                 musicAutoHideVisible = false
             }
+        }
+    }
+    // Auto-hide map controls (compass, locate, zoom) when idle; touching or panning
+    // the map reveals them and resets the inactivity timer. Static map surfaces
+    // (screenshot tests) keep controls visible.
+    var mapControlsTrigger by remember { mutableIntStateOf(0) }
+    var mapControlsVisible by remember { mutableStateOf(mapSurface != null) }
+    LaunchedEffect(mapControlsTrigger, mapSurface) {
+        if (mapSurface != null) {
+            mapControlsVisible = true
+        } else if (mapControlsTrigger > 0) {
+            mapControlsVisible = true
+            delay(6_000L)
+            mapControlsVisible = false
         }
     }
     val musicCardVisible = settings.panels.music && musicAutoHideVisible
@@ -245,11 +260,23 @@ internal fun DashboardScaffold(
         modifier =
             Modifier
                 .fillMaxSize()
-                .hazeSource(hazeState)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.changes.any { it.pressed }) {
+                                mapControlsTrigger++
+                            }
+                        }
+                    }
+                }.hazeSource(hazeState)
                 .routeOverviewPart(overviewHost.partBounds, RouteOverviewPart.MAP),
         recenterNonce = camera.recenterNonce,
         online = online,
-        onFollowChange = { camera.following = it },
+        onFollowChange = {
+            camera.following = it
+            if (!it) mapControlsTrigger++
+        },
         onBearingChange = { camera.bearingDeg = it },
         onOpenLicenses = { onAction(HomeAction.OpenLicenses) },
         mapSurface = mapSurface,
@@ -299,6 +326,8 @@ internal fun DashboardScaffold(
         is24Hour = settings.is24Hour,
         showClockSeconds = settings.showClockSeconds,
         showClockDate = settings.clockShowDate,
+        clockStyle = settings.clockStyle,
+        dashboardLayout = settings.dashboardLayout,
         speedUnit = settings.speedUnit,
         temperatureUnit = settings.temperatureUnit,
         panels = settings.panels,
@@ -325,7 +354,12 @@ internal fun DashboardScaffold(
         calendarDateOnly = settings.calendarDateOnly,
         musicShowAlbum = settings.musicShowAlbum,
         musicShowArt = settings.musicShowArt,
+        musicAmbientGlow = settings.musicAmbientGlow,
+        musicShowProgress = settings.musicShowProgress,
+        minimalSpeedometer = settings.minimalSpeedometer,
         musicVisible = musicCardVisible,
+        mapControlsVisible = mapControlsVisible,
+        onMapControlsInteract = { mapControlsTrigger++ },
         clock = clock,
     )
 
