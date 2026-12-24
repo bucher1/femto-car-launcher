@@ -36,10 +36,18 @@ jobs:
           echo "=== Installing APK ==="
           adb install -r femto-car-launcher-custom.apk
 
-          echo "=== Setting mock Bahrain GPS (Manama) and granting location ==="
-          adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || true
-          adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || true
-          adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+          echo "=== Granting runtime permissions and setting mock Bahrain GPS (Manama) ==="
+          for PERM in \
+            android.permission.ACCESS_FINE_LOCATION \
+            android.permission.ACCESS_COARSE_LOCATION \
+            android.permission.POST_NOTIFICATIONS \
+            android.permission.READ_CALENDAR \
+            android.permission.RECORD_AUDIO \
+            android.permission.BLUETOOTH_CONNECT \
+            android.permission.READ_PHONE_STATE; do
+            adb shell pm grant "$PKG" "$PERM" || true
+          done
+          adb shell settings put secure immersive_mode_confirmations confirmed || true
           adb shell cmd location set-location-enabled true || true
           adb emu geo fix 50.5860 26.2285 || true
 
@@ -50,9 +58,9 @@ jobs:
           echo "=== Clearing logcat and launching launcher ==="
           adb logcat -c
           adb shell am start -W -n "$PKG/.MainActivity"
-          sleep 10
+          sleep 12
           adb emu geo fix 50.5860 26.2285 || true
-          sleep 8
+          sleep 12
 
           echo "=== Checking process alive & capturing dashboard screenshot ==="
           PID=$(adb shell pidof "$PKG" | tr -d '\r' || true)
@@ -87,7 +95,8 @@ jobs:
                       tapped = True
                       break
           if not tapped:
-              print("No Settings node found in ui_dashboard.xml")
+              print("No Settings node found in ui_dashboard.xml; falling back to dock gear tap")
+              subprocess.run(["adb", "shell", "input", "tap", "1664", "1490"], check=False)
           PYEOF
           fi
           sleep 4
@@ -95,13 +104,20 @@ jobs:
           adb shell uiautomator dump /sdcard/ui_settings.xml || true
           adb pull /sdcard/ui_settings.xml test-results/ui_settings.xml || true
 
+          echo "=== Scrolling Settings to inspect Map/Offline cache section ==="
+          adb shell input swipe 1280 1200 1280 400 300 || true
+          sleep 2
+          adb exec-out screencap -p > test-results/02b_settings_scrolled.png
+          adb shell uiautomator dump /sdcard/ui_settings_scrolled.xml || true
+          adb pull /sdcard/ui_settings_scrolled.xml test-results/ui_settings_scrolled.xml || true
+
           echo "=== Relaunching after force-stop to verify cold boot ==="
           adb shell am force-stop "$PKG"
           sleep 2
           adb shell am start -W -n "$PKG/.MainActivity"
-          sleep 6
+          sleep 8
           adb emu geo fix 50.5860 26.2285 || true
-          sleep 4
+          sleep 6
           PID2=$(adb shell pidof "$PKG" | tr -d '\r' || true)
           echo "PID_AFTER_RELAUNCH=$PID2"
           test -n "$PID2"
@@ -110,7 +126,14 @@ jobs:
           echo "=== Capturing logcat errors/warnings & offline cache state ==="
           adb logcat -d -v time > test-results/logcat_full.txt
           adb logcat -d -v time "*:E" > test-results/logcat_errors.txt || true
-          adb shell run-as "$PKG" ls -la files/offline_tile_cache/ > test-results/offline_cache_ls.txt 2>&1 || true
+          {
+            echo "--- ls -la files/ ---"
+            adb shell run-as "$PKG" ls -la files/ 2>&1 || true
+            echo "--- ls -la files/offline_tile_cache/ ---"
+            adb shell run-as "$PKG" ls -la files/offline_tile_cache/ 2>&1 || true
+            echo "--- tile count ---"
+            adb shell run-as "$PKG" find files/offline_tile_cache/ -type f 2>/dev/null | wc -l || true
+          } > test-results/offline_cache_ls.txt
 
           echo "=== Checking for FATAL EXCEPTION or ANR ==="
           grep -nE "(FATAL EXCEPTION|ANR in $PKG|Process $PKG .* died)" test-results/logcat_full.txt || echo "No FATAL EXCEPTION or ANR detected."
