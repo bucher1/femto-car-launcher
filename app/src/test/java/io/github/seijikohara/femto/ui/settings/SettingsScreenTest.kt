@@ -119,8 +119,8 @@ class SettingsScreenTest {
         setScreen(onAction = { actions += it }, category = R.string.settings_group_system)
         rule.onNodeWithText(resetLabel).performScrollTo().performClick()
         rule.onNodeWithText(resetConfirmLabel).performClick()
-        assertEquals(1, actions.count { it is SettingsAction.ResetToDefaults })
-        val reset = actions.single() as SettingsAction.ResetToDefaults
+        assertEquals(1, actions.count { it is SettingsAction.ResetSettings })
+        val reset = actions.single() as SettingsAction.ResetSettings
         assertEquals(SettingsSectionId.entries.toSet(), reset.sections)
         rule.waitForIdle()
     }
@@ -136,7 +136,7 @@ class SettingsScreenTest {
         category: Int? = null,
     ) {
         rule.setContent {
-            SettingsForCapture(uiState = uiState, onAction = onAction)
+            SettingsForCapture(initialCategory = null, uiState = uiState, onAction = onAction)
         }
         rule.waitForIdle()
         if (category != null) {

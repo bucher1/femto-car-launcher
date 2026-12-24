@@ -26,17 +26,58 @@ jobs:
             "https://github.com/bucher1/femto-car-launcher/releases/download/custom-latest/femto-car-launcher-custom.apk"
           ls -lh femto-car-launcher-custom.apk
 
-      - name: Write smoke-test script
+      - name: Write QA smoke-test script
         run: |
           cat > smoke-test.sh <<'EOF'
           set -euo pipefail
           mkdir -p test-results
           PKG="io.github.seijikohara.femto"
 
-          echo "=== Installing APK ==="
+          tap_node() {
+            local pattern="$1"
+            local xml="/sdcard/ui_tmp.xml"
+            adb shell uiautomator dump "$xml" >/dev/null 2>&1 || true
+            adb pull "$xml" test-results/ui_tmp.xml >/dev/null 2>&1 || return 1
+            python3 - "$pattern" <<'PYEOF'
+          import re, subprocess, sys, xml.etree.ElementTree as ET
+          pattern = sys.argv[1].lower()
+          tree = ET.parse("test-results/ui_tmp.xml")
+          for n in tree.iter("node"):
+              desc = ((n.attrib.get("content-desc") or "") + " " + (n.attrib.get("text") or "")).strip()
+              if pattern in desc.lower():
+                  b = n.attrib.get("bounds", "")
+                  m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b)
+                  if m:
+                      x = (int(m[1]) + int(m[3])) // 2
+                      y = (int(m[2]) + int(m[4])) // 2
+                      print(f"TAP '{pattern}' -> ({x},{y}) [{desc}]")
+                      subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=False)
+                      sys.exit(0)
+          print(f"MISS '{pattern}'")
+          sys.exit(1)
+          PYEOF
+          }
+
+          dump_ui() {
+            local name="$1"
+            adb exec-out screencap -p > "test-results/${name}.png"
+            adb shell uiautomator dump "/sdcard/${name}.xml" >/dev/null 2>&1 || true
+            adb pull "/sdcard/${name}.xml" "test-results/${name}.xml" >/dev/null 2>&1 || true
+          }
+
+          inject_bahrain_gps() {
+            adb shell cmd location set-location-enabled true || true
+            adb emu geo fix 50.5860 26.2285 || true
+          }
+
+          echo "=== Installing APK (first install) ==="
           adb install -r femto-car-launcher-custom.apk
 
-          echo "=== Granting runtime permissions and setting mock Bahrain GPS (Manama) ==="
+          echo "=== Verifying in-place upgrade reinstall with same keystore ==="
+          adb install -r femto-car-launcher-custom.apk
+          adb shell dumpsys package "$PKG" | grep -E "(versionCode=|versionName=|codePath=)" > test-results/pkg_info.txt || true
+
+          echo "=== Granting runtime permissions & disabling immersive prompt ==="
           for PERM in \
             android.permission.ACCESS_FINE_LOCATION \
             android.permission.ACCESS_COARSE_LOCATION \
@@ -48,97 +89,111 @@ jobs:
             adb shell pm grant "$PKG" "$PERM" || true
           done
           adb shell settings put secure immersive_mode_confirmations confirmed || true
-          adb shell cmd location set-location-enabled true || true
-          adb emu geo fix 50.5860 26.2285 || true
-
-          echo "=== Force landscape (head-unit geometry) ==="
           adb shell settings put system accelerometer_rotation 0
           adb shell settings put system user_rotation 0
 
-          echo "=== Clearing logcat and launching launcher ==="
+          echo "=== Clearing logcat and launching Butcher Launcher ==="
           adb logcat -c
           adb shell am start -W -n "$PKG/.MainActivity"
-          sleep 12
-          adb emu geo fix 50.5860 26.2285 || true
-          sleep 12
 
-          echo "=== Checking process alive & capturing dashboard screenshot ==="
+          echo "=== Injecting Bahrain GPS (Manama 26.2285, 50.5860) AFTER boot/launch ==="
+          for i in 1 2 3 4 5 6; do
+            sleep 4
+            inject_bahrain_gps
+          done
+          sleep 6
+
+          echo "=== Checking process alive & dumping location state ==="
           PID=$(adb shell pidof "$PKG" | tr -d '\r' || true)
           echo "PID=$PID"
           test -n "$PID"
-          adb exec-out screencap -p > test-results/01_dashboard_idle_music_hidden.png
+          adb shell dumpsys location | grep -iE "(gps|network|last location|26\.22|50\.58)" | head -n 40 > test-results/location_info.txt || true
+          adb shell dumpsys webviewupdate | head -n 25 > test-results/webview_info.txt || true
 
-          echo "=== Dumping dashboard UI tree ==="
-          adb shell uiautomator dump /sdcard/ui_dashboard.xml || true
-          adb pull /sdcard/ui_dashboard.xml test-results/ui_dashboard.xml || true
+          echo "=== Capturing unobstructed dashboard (live map + Date & Clock bar + km/h + hidden idle music) ==="
+          dump_ui "01_dashboard_bahrain"
 
-          echo "=== Collecting display & WebView metadata ==="
-          adb shell dumpsys window displays | head -n 40 > test-results/display_info.txt || true
-          adb shell dumpsys webviewupdate | head -n 30 > test-results/webview_info.txt || true
+          echo "=== Opening Settings (840 dp centered modal) ==="
+          tap_node "settings" || adb shell input tap 1664 1488
+          sleep 3
+          dump_ui "02a_settings_appearance"
 
-          echo "=== Opening Settings (gear icon in dock) ==="
-          if [ -f test-results/ui_dashboard.xml ]; then
-            python3 - <<'PYEOF'
-          import xml.etree.ElementTree as ET, re, subprocess
-          tree = ET.parse("test-results/ui_dashboard.xml")
-          tapped = False
-          for n in tree.iter("node"):
-              desc = (n.attrib.get("content-desc") or "") + " " + (n.attrib.get("text") or "")
-              if "settings" in desc.lower():
-                  b = n.attrib.get("bounds", "")
-                  m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b)
-                  if m:
-                      x = (int(m[1]) + int(m[3])) // 2
-                      y = (int(m[2]) + int(m[4])) // 2
-                      print(f"Tapping Settings at {x},{y} ({desc.strip()})")
-                      subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=False)
-                      tapped = True
-                      break
-          if not tapped:
-              print("No Settings node found in ui_dashboard.xml; falling back to dock gear tap")
-              subprocess.run(["adb", "shell", "input", "tap", "1664", "1490"], check=False)
-          PYEOF
-          fi
-          sleep 4
-          adb exec-out screencap -p > test-results/02_settings.png
-          adb shell uiautomator dump /sdcard/ui_settings.xml || true
-          adb pull /sdcard/ui_settings.xml test-results/ui_settings.xml || true
-
-          echo "=== Scrolling Settings to inspect Map/Offline cache section ==="
-          adb shell input swipe 1280 1200 1280 400 300 || true
+          echo "=== Scrolling Appearance tab down to verify scroll-reset later ==="
+          adb shell input swipe 1400 1200 1400 350 300 || true
           sleep 2
-          adb exec-out screencap -p > test-results/02b_settings_scrolled.png
-          adb shell uiautomator dump /sdcard/ui_settings_scrolled.xml || true
-          adb pull /sdcard/ui_settings_scrolled.xml test-results/ui_settings_scrolled.xml || true
+          dump_ui "02b_settings_appearance_scrolled"
 
-          echo "=== Relaunching after force-stop to verify cold boot ==="
+          echo "=== Checking Clock tab ==="
+          tap_node "select clock" || tap_node "clock" || true
+          sleep 2
+          dump_ui "02c_settings_clock"
+
+          echo "=== Checking Panels tab ==="
+          tap_node "select panels" || tap_node "panels" || true
+          sleep 2
+          dump_ui "02d_settings_panels"
+
+          echo "=== Checking Map tab ==="
+          tap_node "select map" || tap_node "map" || true
+          sleep 2
+          dump_ui "02e_settings_map"
+
+          echo "=== Tapping Cache Bahrain map inside Map tab ==="
+          if ! tap_node "cache bahrain map"; then
+            adb shell input swipe 1400 1200 1400 400 300 || true
+            sleep 1
+            dump_ui "02e2_settings_map_scrolled"
+            tap_node "cache bahrain map" || echo "Cache Bahrain map button not found"
+          fi
+          echo "=== Waiting 30s for Bahrain map tiles & Overpass speed limits download ==="
+          sleep 15
+          dump_ui "02f_settings_map_caching"
+          sleep 20
+
+          echo "=== Checking System tab ==="
+          tap_node "select system" || tap_node "system" || true
+          sleep 2
+          dump_ui "02g_settings_system"
+
+          echo "=== Verifying scroll reset when switching back to Appearance ==="
+          tap_node "select appearance" || tap_node "appearance" || true
+          sleep 2
+          dump_ui "02h_settings_appearance_after_switch"
+
+          echo "=== Checking offline cache & speed limit files on disk ==="
+          {
+            echo "--- ls -la files/ ---"
+            adb shell run-as "$PKG" ls -la files/ 2>&1 || true
+            echo "--- offline_tile_cache/ ---"
+            adb shell run-as "$PKG" ls -la files/offline_tile_cache/ 2>&1 || true
+            echo "--- tile file count & size ---"
+            adb shell run-as "$PKG" find files/offline_tile_cache/ -type f 2>/dev/null | wc -l || true
+            adb shell run-as "$PKG" du -sh files/offline_tile_cache/ 2>&1 || true
+            echo "--- offline_speed_limits/ ---"
+            adb shell run-as "$PKG" find files/ -maxdepth 3 -ls 2>&1 | head -n 60 || true
+          } > test-results/offline_cache_ls.txt
+
+          echo "=== Cold-boot relaunch verification ==="
           adb shell am force-stop "$PKG"
           sleep 2
           adb shell am start -W -n "$PKG/.MainActivity"
-          sleep 8
-          adb emu geo fix 50.5860 26.2285 || true
+          for i in 1 2 3; do
+            sleep 4
+            inject_bahrain_gps
+          done
           sleep 6
           PID2=$(adb shell pidof "$PKG" | tr -d '\r' || true)
           echo "PID_AFTER_RELAUNCH=$PID2"
           test -n "$PID2"
-          adb exec-out screencap -p > test-results/03_after_relaunch.png
+          dump_ui "03_dashboard_after_relaunch"
 
-          echo "=== Capturing logcat errors/warnings & offline cache state ==="
+          echo "=== Capturing logcat and checking for crashes/ANRs ==="
           adb logcat -d -v time > test-results/logcat_full.txt
           adb logcat -d -v time "*:E" > test-results/logcat_errors.txt || true
-          {
-            echo "--- ls -la files/ ---"
-            adb shell run-as "$PKG" ls -la files/ 2>&1 || true
-            echo "--- ls -la files/offline_tile_cache/ ---"
-            adb shell run-as "$PKG" ls -la files/offline_tile_cache/ 2>&1 || true
-            echo "--- tile count ---"
-            adb shell run-as "$PKG" find files/offline_tile_cache/ -type f 2>/dev/null | wc -l || true
-          } > test-results/offline_cache_ls.txt
-
-          echo "=== Checking for FATAL EXCEPTION or ANR ==="
           grep -nE "(FATAL EXCEPTION|ANR in $PKG|Process $PKG .* died)" test-results/logcat_full.txt || echo "No FATAL EXCEPTION or ANR detected."
 
-          echo "=== Test script finished ==="
+          rm -f test-results/ui_tmp.xml
+          echo "=== QA script finished ==="
           ls -lh test-results/
           EOF
           chmod +x smoke-test.sh
