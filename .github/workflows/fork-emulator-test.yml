@@ -96,101 +96,108 @@ jobs:
           adb logcat -c
           adb shell am start -W -n "$PKG/.MainActivity"
 
-          echo "=== Injecting Bahrain GPS (Manama 26.2285, 50.5860) AFTER boot/launch ==="
-          for i in 1 2 3 4 5 6; do
+          echo "=== Injecting Bahrain GPS (Manama 26.2285, 50.5860) AFTER launch ==="
+          for i in 1 2 3 4 5; do
             sleep 4
             inject_bahrain_gps
           done
-          sleep 6
+          sleep 4
 
-          echo "=== Checking process alive & dumping location state ==="
+          echo "=== Checking process alive & capturing dashboard ==="
           PID=$(adb shell pidof "$PKG" | tr -d '\r' || true)
           echo "PID=$PID"
           test -n "$PID"
-          adb shell dumpsys location | grep -iE "(gps|network|last location|26\.22|50\.58)" | head -n 40 > test-results/location_info.txt || true
-          adb shell dumpsys webviewupdate | head -n 25 > test-results/webview_info.txt || true
+          adb shell dumpsys location | grep -iE "(gps|network|last location|26\.22|50\.58)" | head -n 30 > test-results/location_info.txt || true
+          dump_ui "01_dashboard"
 
-          echo "=== Capturing unobstructed dashboard (live map + Date & Clock bar + km/h + hidden idle music) ==="
-          dump_ui "01_dashboard_bahrain"
-
-          echo "=== Opening Settings (840 dp centered modal) ==="
+          echo "=== Opening Settings (should open FULLY EXPANDED with all 5 tabs visible) ==="
           tap_node "settings" || adb shell input tap 1664 1488
           sleep 3
-          dump_ui "02a_settings_appearance"
+          dump_ui "02a_settings_appearance_expanded"
 
-          echo "=== Scrolling Appearance tab down to verify scroll-reset later ==="
-          adb shell input swipe 1400 1200 1400 350 300 || true
+          echo "=== Scrolling inside Appearance detail pane ==="
+          adb shell input swipe 1450 1200 1450 380 350 || true
           sleep 2
           dump_ui "02b_settings_appearance_scrolled"
 
-          echo "=== Checking Clock tab ==="
-          tap_node "select clock" || tap_node "clock" || true
+          echo "=== Clock tab + toggle Show date with clock ==="
+          tap_node "select clock" || true
           sleep 2
           dump_ui "02c_settings_clock"
+          tap_node "show date with clock" || true
+          sleep 1
+          dump_ui "02c2_settings_clock_toggled"
 
-          echo "=== Checking Panels tab ==="
-          tap_node "select panels" || tap_node "panels" || true
+          echo "=== Panels tab + toggle Ambient artwork glow ==="
+          tap_node "select panels" || true
           sleep 2
           dump_ui "02d_settings_panels"
+          tap_node "ambient artwork glow" || true
+          sleep 1
+          dump_ui "02d2_settings_panels_toggled"
 
-          echo "=== Checking Map tab ==="
-          tap_node "select map" || tap_node "map" || true
+          echo "=== Map tab + toggle North up + Cache Bahrain map ==="
+          tap_node "select map" || true
           sleep 2
           dump_ui "02e_settings_map"
+          tap_node "north up" || true
+          sleep 1
+          dump_ui "02e2_settings_map_toggled"
 
-          echo "=== Tapping Cache Bahrain map inside Map tab ==="
+          echo "=== Tapping Cache Bahrain map ==="
           if ! tap_node "cache bahrain map"; then
-            adb shell input swipe 1400 1200 1400 400 300 || true
+            adb shell input swipe 1450 1200 1450 400 300 || true
             sleep 1
-            dump_ui "02e2_settings_map_scrolled"
             tap_node "cache bahrain map" || echo "Cache Bahrain map button not found"
           fi
-          echo "=== Waiting 30s for Bahrain map tiles & Overpass speed limits download ==="
           sleep 15
           dump_ui "02f_settings_map_caching"
-          sleep 20
+          sleep 35
+          dump_ui "02f2_settings_map_after_45s"
 
-          echo "=== Checking System tab ==="
-          tap_node "select system" || tap_node "system" || true
+          echo "=== Switching back to Appearance to verify scroll reset ==="
+          tap_node "select appearance" || true
           sleep 2
-          dump_ui "02g_settings_system"
+          dump_ui "02g_settings_appearance_scroll_reset"
 
-          echo "=== Verifying scroll reset when switching back to Appearance ==="
-          tap_node "select appearance" || tap_node "appearance" || true
+          echo "=== System tab + Reset to defaults ==="
+          tap_node "select system" || true
           sleep 2
-          dump_ui "02h_settings_appearance_after_switch"
+          dump_ui "02h_settings_system"
+          if tap_node "reset to defaults"; then
+            sleep 2
+            dump_ui "02i_reset_confirm_dialog"
+            tap_node "reset" || true
+            sleep 2
+            dump_ui "02j_after_reset"
+          fi
 
           echo "=== Checking offline cache & speed limit files on disk ==="
           {
             echo "--- ls -la files/ ---"
             adb shell run-as "$PKG" ls -la files/ 2>&1 || true
-            echo "--- offline_tile_cache/ ---"
-            adb shell run-as "$PKG" ls -la files/offline_tile_cache/ 2>&1 || true
-            echo "--- tile file count & size ---"
+            echo "--- offline_tile_cache count & size ---"
             adb shell run-as "$PKG" find files/offline_tile_cache/ -type f 2>/dev/null | wc -l || true
             adb shell run-as "$PKG" du -sh files/offline_tile_cache/ 2>&1 || true
             echo "--- offline_speed_limits/ ---"
-            adb shell run-as "$PKG" find files/ -maxdepth 3 -ls 2>&1 | head -n 60 || true
+            adb shell run-as "$PKG" ls -la files/offline_speed_limits/ 2>&1 || true
+            adb shell run-as "$PKG" du -sh files/offline_speed_limits/ 2>&1 || true
           } > test-results/offline_cache_ls.txt
 
           echo "=== Cold-boot relaunch verification ==="
           adb shell am force-stop "$PKG"
           sleep 2
           adb shell am start -W -n "$PKG/.MainActivity"
-          for i in 1 2 3; do
-            sleep 4
-            inject_bahrain_gps
-          done
-          sleep 6
+          sleep 8
           PID2=$(adb shell pidof "$PKG" | tr -d '\r' || true)
           echo "PID_AFTER_RELAUNCH=$PID2"
           test -n "$PID2"
           dump_ui "03_dashboard_after_relaunch"
 
-          echo "=== Capturing logcat and checking for crashes/ANRs ==="
+          echo "=== Capturing logcat and checking Overpass + crashes/ANRs ==="
           adb logcat -d -v time > test-results/logcat_full.txt
           adb logcat -d -v time "*:E" > test-results/logcat_errors.txt || true
-          grep -nE "(FATAL EXCEPTION|ANR in $PKG|Process $PKG .* died)" test-results/logcat_full.txt || echo "No FATAL EXCEPTION or ANR detected."
+          grep -iE "(OfflineSpeedLimitStore|Overpass|FATAL EXCEPTION|ANR in $PKG|Process $PKG .* died)" test-results/logcat_full.txt || echo "No Overpass errors, FATAL EXCEPTION, or ANR detected."
 
           rm -f test-results/ui_tmp.xml
           echo "=== QA script finished ==="

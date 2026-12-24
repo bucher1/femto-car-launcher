@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -104,14 +103,9 @@ class SheetBackGestureTest {
                 )
             }
         }
-        rule
-            .onNode(
-                SemanticsMatcher.keyIsDefined(SemanticsActions.Expand),
-            ).performSemanticsAction(SemanticsActions.Expand)
         rule.waitForIdle()
-        // Only the expanded sheet offers to collapse.
-        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse)).assertExists()
-
+        // Settings opens directly expanded (skipPartiallyExpanded = true), so one
+        // back press closes it immediately without a collapse step.
         rule.runOnIdle { sheetBack.onBackPressed() }
         rule.waitForIdle()
         assertEquals(1, dismissals)
