@@ -1,7 +1,7 @@
 <resources>
     <!-- Not translated: the product name. -->
     <string name="app_name" translatable="false">Butcher Launcher</string>
-    <string name="music_listener_label">Femto music session listener</string>
+    <string name="music_listener_label">Butcher Launcher music session listener</string>
 
     <!-- Map panel -->
     <string name="map_unavailable">Map unavailable</string>

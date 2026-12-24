@@ -259,6 +259,7 @@ class MainActivity :
                             musicAmbientGlow = settings.musicAmbientGlow,
                             musicShowProgress = settings.musicShowProgress,
                             minimalSpeedometer = settings.minimalSpeedometer,
+                            mapControlsAutoHide = true,
                             glass = settings.toGlassConfig(),
                             fullscreen = fullscreen,
                         ),

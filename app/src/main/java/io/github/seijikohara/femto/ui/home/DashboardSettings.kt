@@ -49,6 +49,7 @@ internal data class DashboardSettings(
     val musicAmbientGlow: Boolean = true,
     val musicShowProgress: Boolean = true,
     val minimalSpeedometer: Boolean = true,
+    val mapControlsAutoHide: Boolean = false,
     // The fullscreen choice, for the windows that open over the dashboard: the update prompt and the app drawer's
     // search view.
     val fullscreen: Boolean = false,

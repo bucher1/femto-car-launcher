@@ -20,9 +20,11 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Dns
 import okhttp3.FormBody
 import okhttp3.Request
 import java.io.File
+import java.net.Inet4Address
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -33,7 +35,11 @@ import kotlin.math.roundToInt
 private const val TAG = "OfflineSpeedLimitStore"
 private const val SPEED_LIMIT_DIR = "offline_speed_limits"
 private const val SPEED_LIMIT_FILE = "bahrain_maxspeed.json"
-private const val OVERPASS_INTERPRETER_URL = "https://overpass-api.de/api/interpreter"
+private val OVERPASS_INTERPRETER_URLS =
+    listOf(
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+    )
 private const val GRID_CELL_DEG = 0.01
 private const val MAX_MATCH_DISTANCE_METERS = 35.0
 private const val MAX_BEARING_DIFF_DEG = 55.0
@@ -56,9 +62,15 @@ internal data class SpeedLimitSegment(
 internal class OfflineSpeedLimitStore(
     private val storageDir: File,
 ) {
+    private val ipv4FirstDns =
+        Dns { hostname ->
+            Dns.SYSTEM.lookup(hostname).sortedBy { if (it is Inet4Address) 0 else 1 }
+        }
+
     private val httpClient =
         HttpClients.plain
             .newBuilder()
+            .dns(ipv4FirstDns)
             .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .build()
@@ -130,32 +142,34 @@ internal class OfflineSpeedLimitStore(
                     "(${bounds.minLat},${bounds.minLon},${bounds.maxLat},${bounds.maxLon});" +
                     "out geom;"
             val body = FormBody.Builder().add("data", query).build()
-            val request =
-                Request
-                    .Builder()
-                    .url(OVERPASS_INTERPRETER_URL)
-                    .post(body)
-                    .build()
-            try {
-                httpClient.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) {
-                        Log.w(TAG, "Overpass refresh HTTP ${response.code}")
-                        return@withContext false
+            for (url in OVERPASS_INTERPRETER_URLS) {
+                val request =
+                    Request
+                        .Builder()
+                        .url(url)
+                        .post(body)
+                        .build()
+                try {
+                    httpClient.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) {
+                            Log.w(TAG, "Overpass refresh HTTP ${response.code} ($url)")
+                            return@use
+                        }
+                        val raw = response.body.string()
+                        val segments = parseOverpassSegments(raw)
+                        if (segments.isEmpty()) return@use
+                        writeSegmentsToDisk(segments)
+                        grid = buildSpatialGrid(segments)
+                        loadedFromDisk = true
+                        return@withContext true
                     }
-                    val raw = response.body.string()
-                    val segments = parseOverpassSegments(raw)
-                    if (segments.isEmpty()) return@withContext false
-                    writeSegmentsToDisk(segments)
-                    grid = buildSpatialGrid(segments)
-                    loadedFromDisk = true
-                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (err: Exception) {
+                    Log.w(TAG, "Overpass refresh failed ($url): ${err.message}")
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (err: Exception) {
-                Log.w(TAG, "Overpass refresh failed: ${err.message}")
-                false
             }
+            false
         }
 
     fun clear() {

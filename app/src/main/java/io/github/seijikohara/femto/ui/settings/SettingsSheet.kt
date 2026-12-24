@@ -34,7 +34,7 @@ internal fun SettingsSheet(
     onDismiss = onDismiss,
     fullscreen = fullscreen,
     modifier = modifier,
-    openExpanded = startUpdate,
+    openExpanded = true,
 ) {
     SettingsRoute(
         onBack = onDismiss,
@@ -66,10 +66,9 @@ internal fun SettingsSheetFrame(
     heightFraction = 0.86f,
     modifier = modifier,
     skipPartiallyExpanded = openExpanded,
-    // Fill the head unit's full width. Material 3 caps a bottom sheet at 640dp
-    // by default, which on a wide head unit would keep the settings content
-    // below the master-detail breakpoint and render single-pane — defeating the
-    // two-pane layout. A full-width sheet lets the wide layout engage.
+    // Cap the sheet at 840dp: wider than Material 3's 640dp default so the
+    // two-pane master-detail layout engages, while keeping controls compact
+    // and readable on wide 12.5" head-unit displays instead of stretching full-width.
     sheetMaxWidth = 840.dp,
     content = content,
 )

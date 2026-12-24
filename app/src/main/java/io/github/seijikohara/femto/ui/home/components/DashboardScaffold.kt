@@ -128,9 +128,11 @@ internal fun DashboardScaffold(
     // the map reveals them and resets the inactivity timer. Static map surfaces
     // (screenshot tests) keep controls visible.
     var mapControlsTrigger by remember { mutableIntStateOf(0) }
-    var mapControlsVisible by remember { mutableStateOf(mapSurface != null) }
-    LaunchedEffect(mapControlsTrigger, mapSurface) {
-        if (mapSurface != null) {
+    var mapControlsVisible by remember(settings.mapControlsAutoHide, mapSurface) {
+        mutableStateOf(!settings.mapControlsAutoHide || mapSurface != null)
+    }
+    LaunchedEffect(mapControlsTrigger, settings.mapControlsAutoHide, mapSurface) {
+        if (!settings.mapControlsAutoHide || mapSurface != null) {
             mapControlsVisible = true
         } else if (mapControlsTrigger > 0) {
             mapControlsVisible = true

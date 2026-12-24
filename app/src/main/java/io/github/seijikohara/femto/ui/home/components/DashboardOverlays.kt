@@ -239,6 +239,7 @@ internal fun DashboardOverlays(
         // portrait the column is absent, so it sits in the top corner on the card
         // side, clear of the bottom cards. Both flip to the opposite corner/edge on a
         // LEFT driver side.
+        val effectiveClockInset = if (isClassic) layout.clockInset else layout.outerPad
         ClockOverlay(
             is24Hour = is24Hour,
             showSeconds = showClockSeconds,
@@ -249,17 +250,13 @@ internal fun DashboardOverlays(
             clock = clock,
             modifier =
                 Modifier
-                    .align(if (!isClassic || mirror) Alignment.TopStart else Alignment.TopEnd)
+                    .align(if (mirror) Alignment.TopStart else Alignment.TopEnd)
                     .padding(
-                        if (!isClassic) {
-                            PaddingValues(start = layout.outerPad, top = layout.outerPad)
-                        } else {
-                            cardSideInset(
-                                mirror = mirror,
-                                horizontal = layout.clockInset,
-                                top = layout.outerPad,
-                            )
-                        },
+                        cardSideInset(
+                            mirror = mirror,
+                            horizontal = effectiveClockInset,
+                            top = layout.outerPad,
+                        ),
                     ).then(
                         if (!isClassic && effectiveClockStyle == ClockStyle.CALENDAR_BAR && !layout.bottomCards) {
                             Modifier.width(layout.floatingCardWidth)
@@ -448,7 +445,7 @@ internal fun DashboardOverlays(
                     mapAreaWidth = if (layout.landscapeCards) maxWidth - layout.floatingCardWidth else maxWidth,
                     outerPad = layout.outerPad,
                     gap = layout.cardGap,
-                    clockInset = layout.clockInset,
+                    clockInset = effectiveClockInset,
                     clockSize = DpSize(clockSize.width.toDp(), clockSize.height.toDp()),
                 )
             }

@@ -102,10 +102,10 @@ class ResetSettingsDialogTest {
     }
 
     @Test
-    fun `the Navigation row is ticked where Settings lists the category`() {
+    fun `the Navigation row stays hidden even when routing data is present`() {
         setDialog(routingOfferedSettingsState())
 
-        rule.onNodeWithText(NAVIGATION).assertIsOn()
+        rule.onNodeWithText(NAVIGATION).assertDoesNotExist()
     }
 
     @Test
@@ -140,14 +140,14 @@ class ResetSettingsDialogTest {
         setDialog(routingOfferedSettingsState())
 
         rule.onNodeWithText("Map").performClick()
-        rule.onNodeWithText("Updates").performClick()
+        rule.onNodeWithText("Panels").performClick()
         rule.onNodeWithText(ENTERED_VALUES).performClick()
         rule.onNodeWithText(RESET).performClick()
 
         assertEquals(
             listOf<SettingsAction>(
                 SettingsAction.ResetSettings(
-                    LISTED_SECTIONS + SettingsSectionId.NAVIGATION - SettingsSectionId.MAP - SettingsSectionId.UPDATES,
+                    LISTED_SECTIONS - SettingsSectionId.MAP - SettingsSectionId.PANELS,
                     deleteEnteredValues = true,
                 ),
             ),
@@ -179,7 +179,7 @@ class ResetSettingsDialogTest {
     fun `on the head unit every row, the note and both buttons show without scrolling`() {
         setDialog(routingOfferedSettingsState())
 
-        (CATEGORIES + NAVIGATION).forEach { rule.onNodeWithText(it).assertIsDisplayed() }
+        CATEGORIES.forEach { rule.onNodeWithText(it).assertIsDisplayed() }
         rule.onNodeWithText(ENTERED_VALUES).assertIsDisplayed()
         rule.onNodeWithText(NOT_INCLUDED).assertIsDisplayed()
         rule.onNodeWithText(RESET).assertIsDisplayed()
@@ -190,7 +190,7 @@ class ResetSettingsDialogTest {
     }
 
     @Test
-    @Config(qualifiers = "w853dp-h360dp-mdpi")
+    @Config(qualifiers = "w853dp-h240dp-mdpi")
     fun `on a display too short for the rows they scroll`() {
         setDialog()
 
@@ -215,7 +215,7 @@ class ResetSettingsDialogTest {
         rule.onNode(hasText(NAVIGATION) and isToggleable()).assertDoesNotExist()
 
         uiState = routingOfferedSettingsState()
-        rule.onNode(hasText(NAVIGATION) and isToggleable()).assertIsOn()
+        rule.onNode(hasText(NAVIGATION) and isToggleable()).assertDoesNotExist()
     }
 
     // The old "Reset to defaults" emptied the display store and reset the font,
@@ -276,7 +276,7 @@ class ResetSettingsDialogTest {
 
         assertEquals(false, stores.navigation.current.rerouteAutomatically)
         // The ticked categories were reset all the same.
-        assertEquals(LocationSettings.Default, runBlocking { stores.location.settings.first() })
+        assertEquals(emptySet(), runBlocking { stores.calendar.hiddenCalendarIds.first() })
     }
 
     // Lets the view model's reset coroutine, started on the main thread, finish.
@@ -331,16 +331,13 @@ class ResetSettingsDialogTest {
     }
 
     private companion object {
-        val CATEGORIES = listOf("Appearance", "Screen", "Units", "Map", "Location", "Panels", "Updates")
+        val CATEGORIES = listOf("Appearance", "Clock", "Panels", "Map")
         val LISTED_SECTIONS =
             setOf(
                 SettingsSectionId.APPEARANCE,
-                SettingsSectionId.SCREEN,
                 SettingsSectionId.UNITS,
-                SettingsSectionId.MAP,
-                SettingsSectionId.LOCATION,
                 SettingsSectionId.PANELS,
-                SettingsSectionId.UPDATES,
+                SettingsSectionId.MAP,
             )
         const val NAVIGATION = "Navigation"
         const val SYSTEM = "System"

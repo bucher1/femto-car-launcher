@@ -2,6 +2,8 @@ package io.github.seijikohara.femto.ui.home.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import io.github.seijikohara.femto.data.display.ClockStyle
+import io.github.seijikohara.femto.data.display.DashboardLayoutStyle
 import io.github.seijikohara.femto.data.display.DockPosition
 import io.github.seijikohara.femto.ui.common.GlassConfig
 import io.github.seijikohara.femto.ui.home.DashboardSettings
@@ -19,11 +21,16 @@ internal val PreviewDashboardSettings =
     DashboardSettings(
         is24Hour = true,
         showClockSeconds = true,
+        clockShowDate = false,
+        clockStyle = ClockStyle.CLASSIC,
+        dashboardLayout = DashboardLayoutStyle.CLASSIC,
         speedUnit = SpeedUnit.KILOMETERS_PER_HOUR,
         temperatureUnit = TemperatureUnit.CELSIUS,
         map = MapConfig(),
         panels = PanelVisibility(),
         glass = GlassConfig(),
+        minimalSpeedometer = false,
+        mapControlsAutoHide = false,
     )
 
 // Responsive previews. HomeUiState.Initial renders the empty/loading states (no
