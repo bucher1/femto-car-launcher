@@ -18,9 +18,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -170,9 +173,24 @@ internal fun SpeedOverlay(
     // monotonic timestamps, so the time constant holds at any cadence.
     val smoother = remember { SpeedSmoothState() }
     val smoothedSpeedMs =
-        remember(location) { smoother.advance(location?.elapsedRealtimeNanos, tripState.currentSpeedMs.toFloat()) }
+        remember(location) {
+            smoother.advance(
+                fixElapsedNanos = location?.elapsedRealtimeNanos,
+                sampleMs = tripState.currentSpeedMs.toFloat(),
+                accuracyMeters = location?.takeIf { it.hasAccuracy() }?.accuracy,
+            )
+        }
+    var fixStale by remember(location) { mutableStateOf(false) }
+    LaunchedEffect(location) {
+        if (location != null && (smoothedSpeedMs ?: 0f) > 0f) {
+            delay(SPEED_STALE_TIMEOUT_MS)
+            smoother.resetToZero()
+            fixStale = true
+        }
+    }
+    val displayedSpeedMs = if (fixStale) 0f else smoothedSpeedMs
     val currentSpeedText =
-        smoothedSpeedMs
+        displayedSpeedMs
             ?.let { "${speedUnit.speedValue(it)}" }
             ?: NO_SPEED_PLACEHOLDER
     val distance = speedUnit.tripDistanceFromMeters(tripState.distanceMeters)
@@ -851,11 +869,33 @@ internal fun speedSmoothingStep(
 // out per-fix jitter on a steady cruise.
 private const val SPEED_SMOOTHING_TAU_MS = 350f
 
+// Drop the displayed speed to 0 after 5 s with no fresh GPS fix (e.g. entering
+// an underground parking garage where signal cuts out mid-roll).
+private const val SPEED_STALE_TIMEOUT_MS = 5_000L
+
+// Horizontal accuracy ceiling for trusting live speed. Indoor / garage multipath
+// fixes routinely report > 25 m accuracy and jump several m/s while parked.
+internal const val MAX_SPEED_ACCURACY_METERS = 25f
+
+// Standstill wake-up hysteresis: when currently at 0, require 2 consecutive
+// fixes at or above 1.0 m/s (~3.6 km/h) before leaving 0 so single-fix indoor
+// GPS jitter never flickers the speedometer.
+internal const val MOVING_WAKEUP_SPEED_MS = 1.0f
+private const val CONSECUTIVE_MOVING_FIXES_TO_WAKE = 2
+
 // Smoothing state for the hero numeral: the displayed estimate and the
 // monotonic timestamp of the fix it was last advanced by.
 internal class SpeedSmoothState {
     var estimateMs: Float? = null
     var basisElapsedNanos: Long = 0L
+    private var consecutiveMovingFixes: Int = 0
+
+    fun resetToZero() {
+        if (estimateMs != null) {
+            estimateMs = 0f
+        }
+        consecutiveMovingFixes = 0
+    }
 
     /**
      * Advance the estimate by the fix taken at [fixElapsedNanos] (its
@@ -866,32 +906,46 @@ internal class SpeedSmoothState {
     fun advance(
         fixElapsedNanos: Long?,
         sampleMs: Float,
+        accuracyMeters: Float? = null,
     ): Float? {
         if (fixElapsedNanos == null) {
             estimateMs = null
+            consecutiveMovingFixes = 0
         } else {
-            // dt is meaningful only once an estimate exists (the seed
-            // path ignores it); gating on the estimate rather than a
-            // zero-timestamp sentinel keeps a legitimate
-            // elapsedRealtimeNanos == 0 fix from stalling a tick.
             val dtMillis =
                 if (estimateMs == null) {
                     0L
                 } else {
                     (fixElapsedNanos - basisElapsedNanos) / 1_000_000L
                 }
-            // A fix whose monotonic timestamp sits behind the basis is a
-            // REPLAYED older fix (the location flow re-seeds
-            // getLastKnownLocation on every re-subscribe, and this holder
-            // outlives that teardown because the Activity is stopped, not
-            // destroyed). Skip it entirely rather than clamping dt to 0:
-            // clamping while still re-anchoring the basis would move the
-            // basis backwards and inflate the next legitimate fix's dt.
-            // TripRepository re-anchors without accruing for the same
-            // reason (issue #351).
             if (dtMillis >= 0L) {
                 basisElapsedNanos = fixElapsedNanos
-                estimateMs = speedSmoothingStep(estimateMs, sampleMs, dtMillis)
+                val poorAccuracy = accuracyMeters != null && accuracyMeters > MAX_SPEED_ACCURACY_METERS
+                val gatedSample =
+                    when {
+                        poorAccuracy -> {
+                            consecutiveMovingFixes = 0
+                            0f
+                        }
+
+                        estimateMs == 0f -> {
+                            if (sampleMs >= MOVING_WAKEUP_SPEED_MS) {
+                                consecutiveMovingFixes++
+                                if (consecutiveMovingFixes >= CONSECUTIVE_MOVING_FIXES_TO_WAKE) sampleMs else 0f
+                            } else {
+                                consecutiveMovingFixes = 0
+                                0f
+                            }
+                        }
+
+                        else -> {
+                            if (sampleMs < MIN_MOVING_SPEED_MS) {
+                                consecutiveMovingFixes = 0
+                            }
+                            sampleMs
+                        }
+                    }
+                estimateMs = speedSmoothingStep(estimateMs, gatedSample, dtMillis)
             }
         }
         return estimateMs

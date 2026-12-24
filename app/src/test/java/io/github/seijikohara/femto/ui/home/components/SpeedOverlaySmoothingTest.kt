@@ -113,4 +113,22 @@ class SpeedOverlaySmoothingTest {
             ),
         )
     }
+
+    @Test
+    fun `poor-accuracy indoor fix clamps displayed speed to zero`() {
+        val smoother = SpeedSmoothState()
+        assertEquals(0f, smoother.advance(1_000_000_000L, sampleMs = 0f, accuracyMeters = 8f)!!, 0f)
+        assertEquals(0f, smoother.advance(2_000_000_000L, sampleMs = 4.5f, accuracyMeters = 35f)!!, 0f)
+    }
+
+    @Test
+    fun `leaving standstill requires two consecutive fixes above wakeup floor`() {
+        val smoother = SpeedSmoothState()
+        assertEquals(0f, smoother.advance(1_000_000_000L, sampleMs = 0f, accuracyMeters = 6f)!!, 0f)
+        // Single noisy spike stays at 0
+        assertEquals(0f, smoother.advance(2_000_000_000L, sampleMs = 2.0f, accuracyMeters = 6f)!!, 0f)
+        // Second consecutive moving fix wakes up
+        val woken = smoother.advance(3_000_000_000L, sampleMs = 2.5f, accuracyMeters = 6f)!!
+        assertTrue(woken > 0f)
+    }
 }
