@@ -172,19 +172,19 @@ internal fun AppearanceSection(
         item { shapes ->
             SwitchRow(
                 title = stringResource(R.string.settings_group_dock_status),
-                checked = uiState.dock.showStatusIndicators,
-                onCheckedChange = { onAction(SettingsAction.SetShowDockStatusIndicators(it)) },
+                checked = uiState.dockStatusVisible,
+                onCheckedChange = { onAction(SettingsAction.SetDockStatusVisible(it)) },
                 shapes = shapes,
                 summary = stringResource(R.string.settings_dock_status_summary),
             )
         }
         item { shapes ->
-            ConfirmedActionRow(
+            ResetRow(
+                onConfirm = { onAction(SettingsAction.ResetDock) },
+                shapes = shapes,
                 title = stringResource(R.string.settings_reset_dock),
                 confirmTitle = stringResource(R.string.settings_reset_dock_confirm_title),
                 confirmMessage = stringResource(R.string.settings_reset_dock_confirm_message),
-                onConfirm = { onAction(SettingsAction.ResetDock) },
-                shapes = shapes,
             )
         }
     }

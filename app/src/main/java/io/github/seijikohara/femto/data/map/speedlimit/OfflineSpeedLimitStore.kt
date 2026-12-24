@@ -2,10 +2,10 @@ package io.github.seijikohara.femto.data.map.speedlimit
 
 import android.content.Context
 import android.util.Log
+import io.github.seijikohara.femto.data.common.HttpClients
 import io.github.seijikohara.femto.data.common.ProcessSingleton
 import io.github.seijikohara.femto.data.map.cache.BahrainBounds
 import io.github.seijikohara.femto.data.map.cache.GeoBounds
-import io.github.seijikohara.femto.data.network.HttpClients
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -130,7 +130,12 @@ internal class OfflineSpeedLimitStore(
                     "(${bounds.minLat},${bounds.minLon},${bounds.maxLat},${bounds.maxLon});" +
                     "out geom;"
             val body = FormBody.Builder().add("data", query).build()
-            val request = Request.Builder().url(OVERPASS_INTERPRETER_URL).post(body).build()
+            val request =
+                Request
+                    .Builder()
+                    .url(OVERPASS_INTERPRETER_URL)
+                    .post(body)
+                    .build()
             try {
                 httpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
@@ -201,9 +206,14 @@ internal class OfflineSpeedLimitStore(
         }
     }
 
-    companion object : ProcessSingleton<OfflineSpeedLimitStore>({ context: Context ->
-        OfflineSpeedLimitStore(File(context.applicationContext.filesDir, SPEED_LIMIT_DIR))
-    })
+    companion object {
+        private val holder =
+            ProcessSingleton { context: Context ->
+                OfflineSpeedLimitStore(File(context.applicationContext.filesDir, SPEED_LIMIT_DIR))
+            }
+
+        fun get(context: Context): OfflineSpeedLimitStore = holder.get(context)
+    }
 }
 
 internal fun parseMaxSpeedKmh(raw: String?): Int? {

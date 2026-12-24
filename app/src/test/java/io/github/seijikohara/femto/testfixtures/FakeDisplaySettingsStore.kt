@@ -153,8 +153,7 @@ internal class FakeDisplaySettingsStore(
 
     override suspend fun setMusicShowProgress(value: Boolean) = state.update { it.copy(musicShowProgress = value) }
 
-    override suspend fun setMinimalSpeedometer(value: Boolean) =
-        state.update { it.copy(minimalSpeedometer = value) }
+    override suspend fun setMinimalSpeedometer(value: Boolean) = state.update { it.copy(minimalSpeedometer = value) }
 
     override suspend fun setMapBackend(value: MapBackend) = state.update { it.copy(mapBackend = value) }
 

@@ -1,5 +1,6 @@
 package io.github.seijikohara.femto.ui.home
 
+import android.content.Context
 import android.content.Intent
 import android.location.Location
 import android.os.SystemClock

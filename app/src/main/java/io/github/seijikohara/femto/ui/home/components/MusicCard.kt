@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -108,12 +109,18 @@ internal fun MusicCard(
     modifier = modifier.testTag(MUSIC_CARD_TAG),
 ) {
     val activePlaying = (state as? MusicCardState.Playing)?.nowPlaying
+    val fallbackPrimary = MaterialTheme.colorScheme.primary
+    val fallbackSecondary = MaterialTheme.colorScheme.tertiary
     val palette =
-        remember(activePlaying?.trackKey, activePlaying?.albumArt, ambientGlow) {
-            if (ambientGlow) extractAmbientPalette(activePlaying?.albumArt) else null
+        remember(activePlaying?.trackKey, activePlaying?.albumArt, ambientGlow, fallbackPrimary, fallbackSecondary) {
+            if (ambientGlow) {
+                extractAmbientPalette(activePlaying?.albumArt, fallbackPrimary, fallbackSecondary)
+            } else {
+                null
+            }
         }
-    val glowPrimary = palette?.primary ?: MaterialTheme.colorScheme.primary
-    val glowSecondary = palette?.secondary ?: MaterialTheme.colorScheme.tertiary
+    val glowPrimary = palette?.primary ?: fallbackPrimary
+    val glowSecondary = palette?.secondary ?: fallbackSecondary
     Box(
         modifier =
             if (ambientGlow && activePlaying != null) {
@@ -184,6 +191,7 @@ internal fun MusicCard(
                     )
                 }
             }
+        }
     }
 }
 

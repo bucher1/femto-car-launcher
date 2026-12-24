@@ -70,12 +70,14 @@ internal fun CompactHudMusicBar(
     ambientGlow: Boolean = true,
 ) {
     val playing = (state as? MusicCardState.Playing)?.nowPlaying
+    val fallbackPrimary = MaterialTheme.colorScheme.primary
+    val fallbackSecondary = MaterialTheme.colorScheme.tertiary
     val palette =
-        remember(playing?.trackKey, playing?.albumArt, ambientGlow) {
-            if (ambientGlow) extractAmbientPalette(playing?.albumArt) else null
+        remember(playing?.trackKey, playing?.albumArt, ambientGlow, fallbackPrimary, fallbackSecondary) {
+            if (ambientGlow) extractAmbientPalette(playing?.albumArt, fallbackPrimary, fallbackSecondary) else null
         }
-    val glowPrimary = palette?.primary ?: MaterialTheme.colorScheme.primary
-    val glowSecondary = palette?.secondary ?: MaterialTheme.colorScheme.tertiary
+    val glowPrimary = palette?.primary ?: fallbackPrimary
+    val glowSecondary = palette?.secondary ?: fallbackSecondary
     val shape = RoundedCornerShape(20.dp)
     Box(
         modifier =
@@ -107,7 +109,7 @@ internal fun CompactHudMusicBar(
                     onClick = {
                         when (state) {
                             is MusicCardState.Playing -> onExpand()
-                            is MusicCardState.LastPlayed -> onResume(state.packageName)
+                            is MusicCardState.LastPlayed -> onResume(state.track.packageName)
                             else -> onPlay()
                         }
                     },
@@ -130,13 +132,13 @@ internal fun CompactHudMusicBar(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = state.title,
+                            text = state.track.title,
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        state.artist?.let { artist ->
+                        state.track.artist?.let { artist ->
                             Text(
                                 text = artist,
                                 style = MaterialTheme.typography.bodySmall,
@@ -149,7 +151,7 @@ internal fun CompactHudMusicBar(
                     CompactPlayPill(
                         isPlaying = false,
                         accent = if (ambientGlow) glowPrimary else null,
-                        onClick = { onResume(state.packageName) },
+                        onClick = { onResume(state.track.packageName) },
                     )
                 }
             }
@@ -221,7 +223,7 @@ private fun CompactPlayingRow(
                 text = nowPlaying.title,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
-                marquee = true,
+                scrolling = true,
             )
             val subtitle =
                 buildString {
@@ -236,7 +238,7 @@ private fun CompactPlayingRow(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    marquee = true,
+                    scrolling = true,
                 )
             }
         }
