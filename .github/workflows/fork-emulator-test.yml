@@ -26,6 +26,100 @@ jobs:
             "https://github.com/bucher1/femto-car-launcher/releases/download/custom-latest/femto-car-launcher-custom.apk"
           ls -lh femto-car-launcher-custom.apk
 
+      - name: Write smoke-test script
+        run: |
+          cat > smoke-test.sh <<'EOF'
+          set -euo pipefail
+          mkdir -p test-results
+          PKG="io.github.seijikohara.femto"
+
+          echo "=== Installing APK ==="
+          adb install -r femto-car-launcher-custom.apk
+
+          echo "=== Setting mock Bahrain GPS (Manama) and granting location ==="
+          adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || true
+          adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || true
+          adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+          adb shell cmd location set-location-enabled true || true
+          adb emu geo fix 50.5860 26.2285 || true
+
+          echo "=== Force landscape (head-unit geometry) ==="
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 0
+
+          echo "=== Clearing logcat and launching launcher ==="
+          adb logcat -c
+          adb shell am start -W -n "$PKG/.MainActivity"
+          sleep 10
+          adb emu geo fix 50.5860 26.2285 || true
+          sleep 8
+
+          echo "=== Checking process alive & capturing dashboard screenshot ==="
+          PID=$(adb shell pidof "$PKG" | tr -d '\r' || true)
+          echo "PID=$PID"
+          test -n "$PID"
+          adb exec-out screencap -p > test-results/01_dashboard_idle_music_hidden.png
+
+          echo "=== Dumping dashboard UI tree ==="
+          adb shell uiautomator dump /sdcard/ui_dashboard.xml || true
+          adb pull /sdcard/ui_dashboard.xml test-results/ui_dashboard.xml || true
+
+          echo "=== Collecting display & WebView metadata ==="
+          adb shell dumpsys window displays | head -n 40 > test-results/display_info.txt || true
+          adb shell dumpsys webviewupdate | head -n 30 > test-results/webview_info.txt || true
+
+          echo "=== Opening Settings (gear icon in dock) ==="
+          if [ -f test-results/ui_dashboard.xml ]; then
+            python3 - <<'PYEOF'
+          import xml.etree.ElementTree as ET, re, subprocess
+          tree = ET.parse("test-results/ui_dashboard.xml")
+          tapped = False
+          for n in tree.iter("node"):
+              desc = (n.attrib.get("content-desc") or "") + " " + (n.attrib.get("text") or "")
+              if "settings" in desc.lower():
+                  b = n.attrib.get("bounds", "")
+                  m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b)
+                  if m:
+                      x = (int(m[1]) + int(m[3])) // 2
+                      y = (int(m[2]) + int(m[4])) // 2
+                      print(f"Tapping Settings at {x},{y} ({desc.strip()})")
+                      subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=False)
+                      tapped = True
+                      break
+          if not tapped:
+              print("No Settings node found in ui_dashboard.xml")
+          PYEOF
+          fi
+          sleep 4
+          adb exec-out screencap -p > test-results/02_settings.png
+          adb shell uiautomator dump /sdcard/ui_settings.xml || true
+          adb pull /sdcard/ui_settings.xml test-results/ui_settings.xml || true
+
+          echo "=== Relaunching after force-stop to verify cold boot ==="
+          adb shell am force-stop "$PKG"
+          sleep 2
+          adb shell am start -W -n "$PKG/.MainActivity"
+          sleep 6
+          adb emu geo fix 50.5860 26.2285 || true
+          sleep 4
+          PID2=$(adb shell pidof "$PKG" | tr -d '\r' || true)
+          echo "PID_AFTER_RELAUNCH=$PID2"
+          test -n "$PID2"
+          adb exec-out screencap -p > test-results/03_after_relaunch.png
+
+          echo "=== Capturing logcat errors/warnings & offline cache state ==="
+          adb logcat -d -v time > test-results/logcat_full.txt
+          adb logcat -d -v time "*:E" > test-results/logcat_errors.txt || true
+          adb shell run-as "$PKG" ls -la files/offline_tile_cache/ > test-results/offline_cache_ls.txt 2>&1 || true
+
+          echo "=== Checking for FATAL EXCEPTION or ANR ==="
+          grep -nE "(FATAL EXCEPTION|ANR in $PKG|Process $PKG .* died)" test-results/logcat_full.txt || echo "No FATAL EXCEPTION or ANR detected."
+
+          echo "=== Test script finished ==="
+          ls -lh test-results/
+          EOF
+          chmod +x smoke-test.sh
+
       - name: Boot Android 15 emulator and run smoke tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -38,87 +132,7 @@ jobs:
           emulator-boot-timeout: 300
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
-          script: |
-            set -eu
-            mkdir -p test-results
-
-            echo "=== Installing APK ==="
-            adb install -r femto-car-launcher-custom.apk
-            PKG="io.github.seijikohara.femto"
-
-            echo "=== Setting mock Bahrain GPS (Manama) and granting location ==="
-            adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || true
-            adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || true
-            adb shell cmd location set-location-enabled true || true
-            adb emu geo fix 50.5860 26.2285 || true
-
-            echo "=== Force landscape (head-unit geometry) ==="
-            adb shell settings put system accelerometer_rotation 0
-            adb shell settings put system user_rotation 0
-
-            echo "=== Clearing logcat and launching launcher ==="
-            adb logcat -c
-            adb shell am start -W -n "$PKG/.MainActivity"
-            sleep 10
-            adb emu geo fix 50.5860 26.2285 || true
-            sleep 8
-
-            echo "=== Checking process alive & capturing dashboard screenshot ==="
-            PID=$(adb shell pidof "$PKG" || true)
-            echo "PID=$PID"
-            test -n "$PID"
-            adb exec-out screencap -p > test-results/01_dashboard_idle_music_hidden.png
-
-            echo "=== Checking UI tree for dashboard & verifying no music card when idle ==="
-            adb shell uiautomator dump /sdcard/ui_dashboard.xml || true
-            adb pull /sdcard/ui_dashboard.xml test-results/ui_dashboard.xml || true
-
-            echo "=== Checking cold boot & speed/clock stability ==="
-            adb shell dumpsys window displays | head -n 40 > test-results/display_info.txt || true
-            adb shell dumpsys webviewupdate | head -n 30 > test-results/webview_info.txt || true
-
-            echo "=== Opening Settings (gear icon in dock) via input / inspecting UI ==="
-            if [ -f test-results/ui_dashboard.xml ]; then
-              python3 -c '
-            import xml.etree.ElementTree as ET, re, subprocess
-            tree = ET.parse("test-results/ui_dashboard.xml")
-            for n in tree.iter("node"):
-                desc = (n.attrib.get("content-desc") or "") + " " + (n.attrib.get("text") or "")
-                if "Settings" in desc or "settings" in desc:
-                    b = n.attrib.get("bounds", "")
-                    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b)
-                    if m:
-                        x = (int(m[1]) + int(m[3])) // 2
-                        y = (int(m[2]) + int(m[4])) // 2
-                        print(f"Tapping Settings at {x},{y} ({desc.strip()})")
-                        subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=False)
-                        break
-            '
-            fi
-            sleep 4
-            adb exec-out screencap -p > test-results/02_settings.png
-            adb shell uiautomator dump /sdcard/ui_settings.xml || true
-            adb pull /sdcard/ui_settings.xml test-results/ui_settings.xml || true
-
-            echo "=== Relaunching after force-stop to verify cold boot ==="
-            adb shell am force-stop "$PKG"
-            sleep 2
-            adb shell am start -W -n "$PKG/.MainActivity"
-            sleep 6
-            adb emu geo fix 50.5860 26.2285 || true
-            sleep 4
-            PID2=$(adb shell pidof "$PKG" || true)
-            echo "PID_AFTER_RELAUNCH=$PID2"
-            test -n "$PID2"
-            adb exec-out screencap -p > test-results/03_after_relaunch.png
-
-            echo "=== Capturing logcat errors/warnings & offline cache state ==="
-            adb logcat -d -v time > test-results/logcat_full.txt
-            adb logcat -d -v time "*:E" > test-results/logcat_errors.txt || true
-            adb shell run-as "$PKG" ls -la files/offline_tile_cache/ > test-results/offline_cache_ls.txt 2>&1 || true
-
-            echo "=== Test script finished ==="
-            ls -lh test-results/
+          script: bash smoke-test.sh
 
       - name: Upload emulator test results
         if: always()
